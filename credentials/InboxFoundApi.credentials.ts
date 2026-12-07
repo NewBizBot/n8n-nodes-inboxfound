@@ -11,7 +11,10 @@ export class InboxFoundApi implements ICredentialType {
 
 	displayName = 'InboxFound API';
 
-	icon: Icon = 'file:inboxfound.svg';
+	icon: Icon = {
+		light: 'file:inboxfound.svg',
+		dark: 'file:inboxfound.dark.svg',
+	};
 
 	documentationUrl = 'https://docs.inboxfound.com/authentication';
 

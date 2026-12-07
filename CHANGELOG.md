@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 — 2026-12-07
+
+- Satisfied all `@n8n/scan-community-package` verification rules (0 errors, 0 warnings): wrapped all re-thrown errors in `NodeApiError` / `NodeOperationError`, added light/dark SVG icon variants, and removed redundant resource repetition from Email operation labels.
+- Added 3 Cloud-ready HTTP Request workflow templates in `examples/cloud-ready/`.
+
 ## 1.0.1 — 2026-12-07
 
 - Published via GitHub Actions with npm Sigstore provenance (`--provenance`) for n8n Cloud Verified Community Node review.

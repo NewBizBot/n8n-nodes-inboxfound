@@ -5,8 +5,9 @@ import type {
 	INodeExecutionData,
 	INodeType,
 	INodeTypeDescription,
+	JsonObject,
 } from 'n8n-workflow';
-import { NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 import {
 	IDEMPOTENCY_KEY_RE,
 	extractRetryAfterMs,
@@ -42,7 +43,7 @@ async function requestWithRateLimitRetry<T>(
 				await sleep(retryMs);
 				continue;
 			}
-			throw error;
+			throw new NodeApiError(ctx.getNode(), error as JsonObject);
 		}
 	}
 }
@@ -84,7 +85,10 @@ export class InboxFound implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'InboxFound',
 		name: 'inboxFound',
-		icon: 'file:inboxfound.svg',
+		icon: {
+			light: 'file:inboxfound.svg',
+			dark: 'file:inboxfound.dark.svg',
+		},
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
@@ -137,14 +141,14 @@ export class InboxFound implements INodeType {
 				},
 				options: [
 					{
-						name: 'Find Work Email',
+						name: 'Find',
 						value: 'find',
 						description:
 							'Find and live-verify a B2B work email from full name and company domain (charged only when status is found)',
 						action: 'Find a work email',
 					},
 					{
-						name: 'Verify Email',
+						name: 'Verify',
 						value: 'verify',
 						description:
 							'Verify whether an email mailbox is real, including catch-all profile linkage (charged only for valid or invalid)',
@@ -506,8 +510,10 @@ export class InboxFound implements INodeType {
 					});
 					continue;
 				}
-				if (error instanceof NodeOperationError) throw error;
-				throw new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
+				if (error instanceof NodeOperationError) {
+					throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
 			}
 		}
 

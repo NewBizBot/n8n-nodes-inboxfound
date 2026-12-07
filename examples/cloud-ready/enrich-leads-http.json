@@ -1,0 +1,211 @@
+{
+  "name": "Enrich New Leads with Verified Work Emails (Name + Domain Waterfall)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Enrich New Leads with Verified Work Emails (InboxFound)\n\n### What this workflow does\nNormalizes a lead's company website URL into a bare domain, finds and live-verifies the lead's work email via **InboxFound** (`POST /api/v1/find?wait=true`), and outputs clean CRM-ready fields only when a definite `found` mailbox is confirmed.\n\n### Setup (2 minutes)\n1. Create a free account at **https://inboxfound.com** ($4 free credit — up to 500 finds, no card required) and create an API key at **https://inboxfound.com/app/keys** with `find` scope.\n2. In n8n, create a **Header Auth** credential:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_INBOXFOUND_API_KEY`\n3. Select that credential on **Find Work Email (InboxFound)**.\n4. Swap the sample trigger for Google Sheets, HubSpot, Pipedrive, or a Form Trigger.",
+        "height": 340,
+        "width": 480,
+        "color": 4
+      },
+      "id": "sticky-intro",
+      "name": "Workflow Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, 40]
+    },
+    {
+      "parameters": {},
+      "id": "trigger",
+      "name": "When Testing Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 440]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"full_name\": \"Rachel Okafor\",\n  \"website\": \"https://www.example.com/about\"\n}",
+        "options": {}
+      },
+      "id": "sample-lead",
+      "name": "Sample Lead Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [420, 440]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "norm-name",
+              "name": "name",
+              "value": "={{ $json.full_name.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "norm-domain",
+              "name": "domain",
+              "value": "={{ $json.website.trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0].replace(/\\.$/, '') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "normalize-domain",
+      "name": "Normalize Company Domain",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [640, 440]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/find?wait=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.name, domain: $json.domain }) }}",
+        "options": {
+          "timeout": 35000
+        }
+      },
+      "id": "http-find",
+      "name": "Find Work Email (InboxFound)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 440],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "is-found",
+              "leftValue": "={{ $json.result?.status }}",
+              "rightValue": "found",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-found",
+      "name": "Verified Email Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1120, 440]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "crm-email",
+              "name": "work_email",
+              "value": "={{ $json.result.email }}",
+              "type": "string"
+            },
+            {
+              "id": "crm-confidence",
+              "name": "email_confidence",
+              "value": "={{ $json.result.confidence }}",
+              "type": "string"
+            },
+            {
+              "id": "crm-provider",
+              "name": "mail_provider",
+              "value": "={{ $json.result.provider }}",
+              "type": "string"
+            },
+            {
+              "id": "crm-cost",
+              "name": "lookup_cost_usd",
+              "value": "={{ ($json.charged_micros || 0) / 1000000 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "crm-ready",
+      "name": "Format Enriched Contact",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1360, 380]
+    }
+  ],
+  "connections": {
+    "When Testing Manually": {
+      "main": [
+        [
+          {
+            "node": "Sample Lead Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Lead Input": {
+      "main": [
+        [
+          {
+            "node": "Normalize Company Domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Company Domain": {
+      "main": [
+        [
+          {
+            "node": "Find Work Email (InboxFound)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Work Email (InboxFound)": {
+      "main": [
+        [
+          {
+            "node": "Verified Email Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verified Email Found?": {
+      "main": [
+        [
+          {
+            "node": "Format Enriched Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

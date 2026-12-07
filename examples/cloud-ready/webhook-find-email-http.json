@@ -1,0 +1,176 @@
+{
+  "name": "Find & Live-Verify B2B Work Emails via Webhook with InboxFound",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Find & Live-Verify B2B Work Emails via Webhook (InboxFound)\n\n### What this workflow does\nAccepts a lead (`name` and bare `domain`) via a POST webhook, calls **InboxFound** (`POST /api/v1/find?wait=true`) to discover and live-verify the mailbox against the receiving mail host (including catch-all profile matching), retries once via `GET /api/v1/jobs/{id}?wait=true` if a slow mail host returns `202`, and responds with clean JSON.\n\n### Setup (2 minutes)\n1. Create a free account at **https://inboxfound.com** ($4 free credit — up to 500 finds, no card required) and generate an API key at **https://inboxfound.com/app/keys** with `find` scope.\n2. In n8n, create a **Header Auth** credential:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_INBOXFOUND_API_KEY`\n3. Attach that credential to both **HTTP Request** nodes.\n4. Activate the workflow and POST `{\"name\":\"Rachel Okafor\",\"domain\":\"example.com\"}` to your Webhook URL.",
+        "height": 340,
+        "width": 440,
+        "color": 4
+      },
+      "id": "sticky-overview",
+      "name": "Overview & Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, 40]
+    },
+    {
+      "parameters": {
+        "content": "## Billing & Result Statuses\n- **Charged only on `status: \"found\"`** ($0.008/find).\n- `not_found`, `unknown`, and `incomplete` settle at **$0.00** (`billing: \"released\"`).\n- `Idempotency-Key` is optional — omitting it uses InboxFound's daily deduplication so retries replay at $0.00.",
+        "height": 180,
+        "width": 360,
+        "color": 6
+      },
+      "id": "sticky-billing",
+      "name": "Billing Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [640, 40]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inboxfound-find-email",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Receive Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 440]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/find?wait=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.body.name, domain: $json.body.domain }) }}",
+        "options": {
+          "timeout": 35000
+        }
+      },
+      "id": "http-find-email",
+      "name": "Find Work Email (InboxFound)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 440]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "is-settled",
+              "leftValue": "={{ $json.execution_state }}",
+              "rightValue": "complete",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-complete",
+      "name": "Settled in First Call?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 440]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://inboxfound.com/api/v1/jobs/{{ $json.id }}?wait=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 35000
+        }
+      },
+      "id": "http-poll-job",
+      "name": "Long-Poll Slow Mail Host",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 560]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { id: $json.id, execution_state: $json.execution_state, billing: $json.billing, charged_usd: ($json.charged_micros || 0) / 1000000, email: $json.result?.email ?? null, status: $json.result?.status ?? null, reason: $json.result?.reason ?? null, confidence: $json.result?.confidence ?? null, provider: $json.result?.provider ?? null } }}",
+        "options": {}
+      },
+      "id": "respond-webhook",
+      "name": "Return Enriched Lead",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1260, 440]
+    }
+  ],
+  "connections": {
+    "Receive Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Find Work Email (InboxFound)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Work Email (InboxFound)": {
+      "main": [
+        [
+          {
+            "node": "Settled in First Call?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settled in First Call?": {
+      "main": [
+        [
+          {
+            "node": "Return Enriched Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Long-Poll Slow Mail Host",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Long-Poll Slow Mail Host": {
+      "main": [
+        [
+          {
+            "node": "Return Enriched Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-inboxfound",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "n8n community node for InboxFound — find and live-verify B2B work email addresses against receiving mail hosts, paying only for definite answers.",
   "keywords": [
     "n8n-community-node-package",

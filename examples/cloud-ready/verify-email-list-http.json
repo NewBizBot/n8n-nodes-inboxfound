@@ -1,0 +1,226 @@
+{
+  "name": "Verify B2B Email Lists Before Outbound Campaigns with InboxFound",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Verify B2B Email Lists Before Outbound Campaigns (InboxFound)\n\n### What this workflow does\nTakes a list of prospect emails, live-verifies each mailbox against its receiving mail host via **InboxFound** (`POST /api/v1/verify?wait=true`), resolves catch-all domains using profile linkage (`reason: \"profile_linked\"`) at no surcharge, and separates definite **`valid`** emails ready for your sequencer from risky/invalid rows.\n\n### Setup (2 minutes)\n1. Create a free account at **https://inboxfound.com** ($4 free credit — up to 2,000 verifies, no card required) and generate an API key at **https://inboxfound.com/app/keys** with `verify` scope.\n2. Create a **Header Auth** credential in n8n:\n   - **Name:** `Authorization`\n   - **Value:** `Bearer YOUR_INBOXFOUND_API_KEY`\n3. Attach it to the **Verify Email (InboxFound)** node.\n4. Replace the sample input node with Google Sheets, HubSpot, Airtable, or a CSV reader.",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "sticky-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, 40]
+    },
+    {
+      "parameters": {
+        "content": "## Routing Logic\n- **True branch (`status === \"valid\"`):** Safe to send (includes catch-all addresses proven via `profile_linked`).\n- **False branch:** `invalid`, unresolved `catch_all`, or `unknown` — hold from outbound sequences.\n- Only definite `valid` and `invalid` outcomes are billed ($0.002/verify); unresolved `catch_all` and `unknown` are $0.00.",
+        "height": 200,
+        "width": 380,
+        "color": 6
+      },
+      "id": "sticky-routing",
+      "name": "Routing & Billing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [660, 40]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Run Verification Batch",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 440]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"email\": \"r.okafor@example.com\",\n  \"company\": \"Example Inc\"\n}",
+        "options": {}
+      },
+      "id": "sample-prospect",
+      "name": "Sample Prospect (Replace with CRM / Sheet)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 440]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/verify?wait=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ email: $json.email }) }}",
+        "options": {
+          "timeout": 35000
+        }
+      },
+      "id": "http-verify",
+      "name": "Verify Email (InboxFound)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 440],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "is-valid",
+              "leftValue": "={{ $json.result?.status }}",
+              "rightValue": "valid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-valid",
+      "name": "Mailbox Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1000, 440]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-email",
+              "name": "email",
+              "value": "={{ $json.result.email }}",
+              "type": "string"
+            },
+            {
+              "id": "out-status",
+              "name": "verification_status",
+              "value": "={{ $json.result.status }}",
+              "type": "string"
+            },
+            {
+              "id": "out-reason",
+              "name": "verification_reason",
+              "value": "={{ $json.result.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "out-provider",
+              "name": "mail_provider",
+              "value": "={{ $json.result.provider }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-ready",
+      "name": "Format Safe-to-Send Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1260, 360]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "skip-email",
+              "name": "email",
+              "value": "={{ $json.result?.email ?? $json.error ?? 'unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "skip-status",
+              "name": "verification_status",
+              "value": "={{ $json.result?.status ?? $json.execution_state ?? 'error' }}",
+              "type": "string"
+            },
+            {
+              "id": "skip-reason",
+              "name": "verification_reason",
+              "value": "={{ $json.result?.reason ?? 'held_from_outreach' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-hold",
+      "name": "Log Held / Unverified Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1260, 540]
+    }
+  ],
+  "connections": {
+    "Run Verification Batch": {
+      "main": [
+        [
+          {
+            "node": "Sample Prospect (Replace with CRM / Sheet)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Prospect (Replace with CRM / Sheet)": {
+      "main": [
+        [
+          {
+            "node": "Verify Email (InboxFound)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Email (InboxFound)": {
+      "main": [
+        [
+          {
+            "node": "Mailbox Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mailbox Valid?": {
+      "main": [
+        [
+          {
+            "node": "Format Safe-to-Send Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Held / Unverified Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
