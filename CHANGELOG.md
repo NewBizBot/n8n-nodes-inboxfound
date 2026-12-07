@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 — 2026-12-07
+
+- Published via GitHub Actions with npm Sigstore provenance (`--provenance`) for n8n Cloud Verified Community Node review.
+
 ## 1.0.0 — 2026-12-07
 
 - Initial release of `n8n-nodes-inboxfound`.
