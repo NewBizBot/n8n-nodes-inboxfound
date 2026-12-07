@@ -1,0 +1,74 @@
+{
+  "name": "InboxFound — Find & Verify Work Email (Webhook)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inboxfound-enrich",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-in",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "resource": "email",
+        "operation": "find",
+        "name": "={{ $json.body.name }}",
+        "domain": "={{ $json.body.domain }}",
+        "options": {
+          "waitForResult": true,
+          "maxWaitSeconds": 120
+        }
+      },
+      "id": "inboxfound-find",
+      "name": "InboxFound — Find Work Email",
+      "type": "n8n-nodes-inboxfound.inboxFound",
+      "typeVersion": 1,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { email: $json.email, status: $json.status, confidence: $json.confidence, provider: $json.provider, billing: $json.billing, charged_usd: $json.charged_usd } }}",
+        "options": {}
+      },
+      "id": "webhook-out",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "InboxFound — Find Work Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "InboxFound — Find Work Email": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "name": "n8n-nodes-inboxfound",
+  "version": "1.0.0",
+  "description": "n8n community node for InboxFound — find and live-verify B2B work email addresses against receiving mail hosts, paying only for definite answers.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "inboxfound",
+    "email-finder",
+    "email-verifier",
+    "email-verification",
+    "b2b",
+    "lead-enrichment",
+    "sales",
+    "outbound"
+  ],
+  "license": "MIT",
+  "homepage": "https://inboxfound.com",
+  "author": {
+    "name": "NewBizBot",
+    "email": "jarvis@newbizbot.ai",
+    "url": "https://inboxfound.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NewBizBot/n8n-nodes-inboxfound.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NewBizBot/n8n-nodes-inboxfound/issues"
+  },
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && node scripts/copy-assets.mjs",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run clean && npm run build && npm test"
+  },
+  "files": [
+    "dist",
+    "index.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/InboxFoundApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/InboxFound/InboxFound.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "n8n-workflow": "^1.82.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  },
+  "engines": {
+    "node": ">=20.15"
+  }
+}

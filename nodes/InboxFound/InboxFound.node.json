@@ -1,0 +1,28 @@
+{
+	"node": "n8n-nodes-inboxfound.inboxFound",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Sales", "Marketing & Content", "Utility"],
+	"alias": [
+		"email",
+		"email finder",
+		"email verifier",
+		"email verification",
+		"b2b",
+		"lead enrichment",
+		"prospecting",
+		"smtp"
+	],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://docs.inboxfound.com/authentication"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://docs.inboxfound.com/integrations/n8n"
+			}
+		]
+	}
+}

@@ -1,0 +1,73 @@
+# n8n-nodes-inboxfound
+
+Official [n8n](https://n8n.io/) community node for **[InboxFound](https://inboxfound.com)** — find and live-verify B2B work email addresses against receiving mail hosts, paying only for definite answers (`found`, `valid`, or `invalid`).
+
+## Features
+
+- **Find Work Email** (`POST /api/v1/find`): Supply a full name and company domain (or website URL — `https://`, `www.`, and paths are stripped automatically). Charged only when one address qualifies (`status: "found"`).
+- **Verify Email** (`POST /api/v1/verify`): Live mailbox verification including catch-all profile linkage (`reason: "profile_linked"`) at no surcharge. Charged only for definite `valid` or `invalid`.
+- **Get Job** (`GET /api/v1/jobs/{id}`): Check status or long-poll an existing lookup job (free).
+- **Get Account Balance** (`GET /api/v1/account`): Pre-flight check for live USD balance, current rates, lookup estimates, and key scopes (free).
+- **Zero polling boilerplate**: Uses InboxFound's `?wait=25` server-side sync wait plus automatic long-polling fallback until the job reaches a final state.
+- **Automatic daily deduplication**: Leave **Idempotency Key** blank to reuse InboxFound's per-UTC-day key so retries replay at `$0.00`, or pass your own 16–100 character key.
+- **AI Agent Tool ready**: Marked `usableAsTool: true` so n8n AI Agent nodes can call InboxFound directly.
+- **Zero runtime dependencies**: Built exclusively on `n8n-workflow` helpers.
+
+## Installation
+
+### In n8n (Community Nodes)
+
+1. Open **Settings → Community Nodes** in your n8n instance.
+2. Select **Install a community node**.
+3. Enter `n8n-nodes-inboxfound` and click **Install**.
+
+*(For self-hosted Docker/npm installs before publishing or from source, see [n8n custom nodes documentation](https://docs.n8n.io/integrations/community-nodes/installation/).)*
+
+## Credentials
+
+1. Create a free account at [inboxfound.com](https://inboxfound.com) (includes `$4` free credit — up to 500 finds or 2,000 verifies, no card required).
+2. Generate an API key at [inboxfound.com/app/keys](https://inboxfound.com/app/keys) scoped to `find`, `verify`, or both.
+3. In n8n, create a new **InboxFound API** credential, paste your `ak_…` key, and click **Save** — n8n automatically verifies your key against `GET /api/v1/account` at `$0.00`.
+
+## Output fields
+
+Every **Find** and **Verify** item outputs both convenient top-level fields for drag-and-drop mapping and the full raw `result` object:
+
+| Field | Description |
+| --- | --- |
+| `email` | Found or verified email address (`null` if not found). |
+| `status` | Find: `found \| not_found \| unknown`. Verify: `valid \| invalid \| catch_all \| unknown`. |
+| `reason` | Detail code (e.g. `qualified`, `recipient_accepted`, `profile_linked`, `catch_all_domain`). |
+| `confidence` | Find only: `high \| medium \| low \| null`. |
+| `catch_all` | Verify only: whether the receiving domain accepts all addresses. |
+| `provider` | Mail host inferred from MX (e.g. `google`, `microsoft`, `proofpoint`). |
+| `execution_state` | `queued \| running \| complete \| incomplete \| review` (independent of `billing`). |
+| `billing` | `reserved \| charged \| released` (independent of `execution_state`). |
+| `charged_usd` | Dollars charged (`0` for `not_found`, `unknown`, unresolved `catch_all`, or `incomplete`). |
+| `result` | Complete InboxFound result object. |
+
+## Ready-to-import workflow templates
+
+Import any file from [`examples/`](./examples/) directly into n8n (**Workflows → Import from File**):
+
+- [`examples/enrich-leads-waterfall.json`](./examples/enrich-leads-waterfall.json) — Find a work email and branch on `status === "found"`.
+- [`examples/verify-email-list.json`](./examples/verify-email-list.json) — Verify an email list and keep only `status === "valid"` mailboxes.
+- [`examples/webhook-find-email.json`](./examples/webhook-find-email.json) — Expose a 1-step JSON enrichment webhook backed by InboxFound.
+
+## Development
+
+```bash
+npm install
+npm run build
+npm test
+```
+
+## Links
+
+- Documentation: [docs.inboxfound.com/integrations/n8n](https://docs.inboxfound.com/integrations/n8n)
+- API Reference: [docs.inboxfound.com](https://docs.inboxfound.com)
+- Support: [jarvis@newbizbot.ai](mailto:jarvis@newbizbot.ai)
+
+## License
+
+[MIT](./LICENSE)
