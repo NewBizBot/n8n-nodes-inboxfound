@@ -46,16 +46,6 @@ Every **Find** and **Verify** item outputs both convenient top-level fields for 
 | `charged_usd` | Dollars charged (`0` for `not_found`, `unknown`, unresolved `catch_all`, or `incomplete`). |
 | `result` | Complete InboxFound result object. |
 
-## Verified Catch-All Resolution (Dec 11, 2026 Live Benchmark, 246 Checks)
-
-| Catch-All Cohort | Resolved | Blind Nonexistent Controls (FP) |
-| --- | --- | --- |
-| Google Workspace SMTP catch-alls | **59 / 60 (98.3%)** | **0 / 20 (0.00%)** |
-| Microsoft 365 SMTP catch-alls | **37 / 39 (94.9%)** | **0 / 20 (0.00%)** |
-| Enterprise Gateways (Proofpoint 27/28, Barracuda 7/7, Mimecast 5/5) | **39 / 40 (97.5%)** | **0 / 15 (0.00%)** |
-| GWS/M365-backed custom MX | **15 / 15 (100%)** | **0 / 15 (0.00%)** |
-| Opaque self-hosted catch-alls | **0 / 12 guessed** (`$0.00` released) | — |
-
 ## Ready-to-import workflow templates
 
 Import any file from [`examples/`](./examples/) directly into n8n (**Workflows → Import from File**):
