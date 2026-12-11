@@ -25,7 +25,7 @@ Official [n8n](https://n8n.io/) community node for **[InboxFound](https://inboxf
 
 ## Credentials
 
-1. Create a free account at [inboxfound.com](https://inboxfound.com) (includes `$4` free credit — up to 500 finds or 2,000 verifies, no card required).
+1. Create a free account at [inboxfound.com](https://inboxfound.com) (includes up to 500 free finds or 2,000 verifies, no card required).
 2. Generate an API key at [inboxfound.com/app/keys](https://inboxfound.com/app/keys) scoped to `find`, `verify`, or both.
 3. In n8n, create a new **InboxFound API** credential, paste your `ak_…` key, and click **Save** — n8n automatically verifies your key against `GET /api/v1/account` at `$0.00`.
 
@@ -46,13 +46,29 @@ Every **Find** and **Verify** item outputs both convenient top-level fields for 
 | `charged_usd` | Dollars charged (`0` for `not_found`, `unknown`, unresolved `catch_all`, or `incomplete`). |
 | `result` | Complete InboxFound result object. |
 
+## Verified Catch-All Resolution (Dec 11, 2026 Live Benchmark, 246 Checks)
+
+| Catch-All Cohort | Resolved | Blind Nonexistent Controls (FP) |
+| --- | --- | --- |
+| Google Workspace SMTP catch-alls | **59 / 60 (98.3%)** | **0 / 20 (0.00%)** |
+| Microsoft 365 SMTP catch-alls | **37 / 39 (94.9%)** | **0 / 20 (0.00%)** |
+| Enterprise Gateways (Proofpoint 27/28, Barracuda 7/7, Mimecast 5/5) | **39 / 40 (97.5%)** | **0 / 15 (0.00%)** |
+| GWS/M365-backed custom MX | **15 / 15 (100%)** | **0 / 15 (0.00%)** |
+| Opaque self-hosted catch-alls | **0 / 12 guessed** (`$0.00` released) | — |
+
 ## Ready-to-import workflow templates
 
 Import any file from [`examples/`](./examples/) directly into n8n (**Workflows → Import from File**):
 
+### Community Node Templates (Self-Hosted n8n)
 - [`examples/enrich-leads-waterfall.json`](./examples/enrich-leads-waterfall.json) — Find a work email and branch on `status === "found"`.
 - [`examples/verify-email-list.json`](./examples/verify-email-list.json) — Verify an email list and keep only `status === "valid"` mailboxes.
 - [`examples/webhook-find-email.json`](./examples/webhook-find-email.json) — Expose a 1-step JSON enrichment webhook backed by InboxFound.
+
+### Cloud-Ready HTTP Templates (Zero Install — Works on n8n Cloud & Self-Hosted)
+- [`examples/cloud-ready/enrich-leads-http.json`](./examples/cloud-ready/enrich-leads-http.json) — Built-in HTTP Request name+domain waterfall (`POST /api/v1/find?wait=true`).
+- [`examples/cloud-ready/verify-email-list-http.json`](./examples/cloud-ready/verify-email-list-http.json) — Bulk email list verification isolating hard bounces and `$0` unresolved catch-alls.
+- [`examples/cloud-ready/webhook-find-email-http.json`](./examples/cloud-ready/webhook-find-email-http.json) — Real-time inbound webhook lead enrichment using core n8n nodes only.
 
 ## Development
 
