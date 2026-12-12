@@ -1,0 +1,718 @@
+{
+  "name": "Recover catch-all emails in Google Sheets with InboxFound",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "ee71311b-fb7a-4ef6-bed2-3ec64d9bb6a9",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"sheetId\": \"\",\n  \"tab\": \"Leads\",\n  \"live\": false,\n  \"runTag\": \"rescue-v1\"\n}",
+        "options": {}
+      },
+      "id": "372a62ee-4b60-4863-9233-3fb013e150eb",
+      "name": "Setup",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4f209fba-af82-4b5c-b3bc-7f18e501da3a",
+              "leftValue": "={{ $json.sheetId.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8beed4d0-f141-40ae-a092-2538ab1e4419",
+      "name": "Sheet connected?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Setup').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Setup').first().json.tab }}"
+        },
+        "options": {}
+      },
+      "id": "fc33fb1e-52e1-48e4-99f8-422763c00871",
+      "name": "Read leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        680,
+        280
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "if ($input.first().json.live !== false) throw new Error('Set a Sheet ID before enabling live checks.');\nreturn ['valid', 'catch-all', 'risky', 'unknown', 'invalid'].map((status, i) => ({\n  json: { email: 'row' + (i + 1) + '@example.org', status }\n}));"
+      },
+      "id": "fbaafda2-8f9e-469f-9167-85a956db8bfb",
+      "name": "Try example rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        530
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Setup').first().json;\nif (typeof settings.live !== 'boolean' || !/^[a-zA-Z0-9_-]{1,32}$/.test(settings.runTag)) {\n  throw new Error('Use true or false for live and a short alphanumeric runTag.');\n}\nconst rows = $input.all().map(item => item.json);\nif (!rows.some(row => 'email' in row && 'status' in row)) {\n  throw new Error('Use email and status as the first two headers and include at least one data row.');\n}\nconst normalize = value => String(value ?? '').trim().toLowerCase();\nconst counts = new Map();\nfor (const row of rows) {\n  const email = normalize(row.email);\n  counts.set(email, (counts.get(email) || 0) + 1);\n}\n// Match exact email cells for updates. Ambiguous duplicates are all skipped.\nconst eligible = [];\nconst skipped = { other_status: 0, already_checked: 0, invalid_input: 0, duplicate: 0 };\nfor (const row of rows) {\n  const status = normalize(row.status).replace(/[\\s_-]+/g, '');\n  const email = normalize(row.email);\n  if (!['catchall', 'acceptall', 'risky', 'unknown'].includes(status)) skipped.other_status++;\n  else if (!['', 'pending', 'retry'].includes(normalize(row.inboxfound_status))) skipped.already_checked++;\n  else if (email.length > 254 || !/^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\\.[a-z0-9-]+)+$/.test(email)) skipped.invalid_input++;\n  else if (counts.get(email) !== 1) skipped.duplicate++;\n  else eligible.push({ original: row.email, email });\n}\nconst selected = eligible.slice(0, 20);\nreturn [{ json: {\n  live: settings.live === true && settings.sheetId.trim() !== '' && selected.length > 0,\n  total: rows.length, eligible: eligible.length, next_batch: selected.length,\n  remaining: eligible.length - selected.length, skipped,\n  max_verification_usd: selected.length * 2000 / 1e6, selected\n} }];"
+      },
+      "id": "b92951f2-d986-4167-a1e7-a5ec56486c8f",
+      "name": "Choose unresolved rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "036c31a1-d282-43e2-b004-98f808f991c4",
+              "leftValue": "={{ $json.live }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "44046ed2-c7e0-4744-a164-ea378c088259",
+      "name": "Run live checks?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1160,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { selected, ...summary } = $input.first().json;\nreturn [{ json: { ...summary, checks_submitted: 0, sheet_updated: false } }];"
+      },
+      "id": "44bc899b-eede-4e80-8a3a-675b97c59e1c",
+      "name": "Preview only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        650
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://inboxfound.com/api/v1/account",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "95840415-81be-4573-95ee-63233a1ec3c9",
+      "name": "Check rate and scope",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1400,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const account = $input.first().json;\nif (!account.scopes?.includes('verify')) throw new Error('Choose an API key with verify scope.');\nif (account.rates?.verifyMicros !== 2000) throw new Error('Check the current verification rate before running.');\nconst { selected } = $('Choose unresolved rows').first().json;\nif (!selected.length || selected.length > 20) throw new Error('Expected 1 to 20 rows.');\nreturn selected.map(row => ({ json: row }));"
+      },
+      "id": "2d7142be-ee0d-49ee-874b-54e4b8b71cda",
+      "name": "Limit verification spend",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1620,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $('Setup').first().json.runTag + ':' + $json.email }}",
+        "dataPropertyName": "key",
+        "encoding": "hex"
+      },
+      "id": "98737926-afe9-4386-8791-6b41a3e8726f",
+      "name": "Hash retry keys",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\nconst jobs = rows.map(({ email, key }) => ({ email, key: 'sheets_' + key }));\nreturn [{ json: { jobs } }];"
+      },
+      "id": "bbb0f673-8662-45de-9e7d-82a52747e853",
+      "name": "Prepare batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/verify/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "a188a196-cc58-4932-bd23-d38f077fbf3b",
+      "name": "Submit checks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2280,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $('Prepare batch').first().json.jobs;\nconst rows = $('Choose unresolved rows').first().json.selected;\nconst admitted = $('Submit checks').first().json.results;\nif (admitted.length !== request.length || admitted.some((r, i) => r.key !== request[i].key)) {\n  throw new Error('Unexpected batch response. No results will be written.');\n}\nconst response = $input.first().json;\nconst fresh = $runIndex === 0 ? [] : response.jobs;\nconst matched = new Map(fresh.map(job => [job.id, job]));\nconst ids = [];\nconst updates = admitted.map((entry, i) => {\n  const email = rows[i].original;\n  if (entry.error && !entry.job) {\n    return { email, inboxfound_status: entry.error === 'invalid_email' ? 'check_input' : 'retry', inboxfound_usd: 0 };\n  }\n  const id = entry.job?.id;\n  const job = $runIndex === 0 ? entry.job : matched.get(id);\n  if (!id || !job || job.operation !== 'verify' || entry.email !== request[i].email ||\n      (job.result?.email && job.result.email.toLowerCase() !== request[i].email)) {\n    throw new Error('Job identity mismatch. No results will be written.');\n  }\n  ids.push(id);\n  let status = job.execution_state;\n  if (['queued', 'running'].includes(status)) status = 'pending';\n  else if (status === 'complete') {\n    const verdict = job.result?.status;\n    status = ['valid', 'invalid', 'catch_all', 'unknown'].includes(verdict) ? verdict : 'unknown';\n  } else if (!['incomplete', 'review'].includes(status)) throw new Error('Unexpected job state.');\n  const cost = job.charged_micros;\n  if (!Number.isSafeInteger(cost) || cost < 0 || cost > 2000) throw new Error('Unexpected job cost.');\n  return { email, inboxfound_status: status, inboxfound_usd: cost / 1e6 };\n});\n// Poll the same IDs in one request. Never submit a second verification on timeout.\nconst poll = updates.some(row => row.inboxfound_status === 'pending') && $runIndex < 30;\nreturn [{ json: { poll, ids, updates } }];"
+      },
+      "id": "23495612-b5a6-444f-aad0-c71011445e9a",
+      "name": "Match jobs and check progress",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2530,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "56ef0314-f73b-49cc-971a-8863a7e7e292",
+              "leftValue": "={{ $json.poll }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7eb1df18-923b-4818-ba1e-6bd55748c1de",
+      "name": "Still working?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2780,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "id": "26bc5a45-4bad-43fb-a738-cfb2e8b5c178",
+      "name": "Wait five seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2780,
+        40
+      ],
+      "webhookId": "500d61ee-2b72-468a-b1b5-1e4e6b466f40"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/jobs/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { ids: $json.ids } }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "62b59ba0-df4d-4dcd-aa41-4375e202a969",
+      "name": "Refresh job statuses",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2530,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.first().json.updates.map(row => ({ json: row }));"
+      },
+      "id": "344ebb17-2f32-40a3-8513-9d4507f48ffb",
+      "name": "Prepare sheet updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3020,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Setup').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Setup').first().json.tab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "insertInNewColumn"
+        }
+      },
+      "id": "ef3ad316-e487-4cf1-a116-32546d404037",
+      "name": "Update results by email",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3260,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\nconst count = status => rows.filter(row => row.inboxfound_status === status).length;\nconst recovered = count('valid');\nconst total = rows.reduce((sum, row) => sum + Math.round(row.inboxfound_usd * 1e6), 0);\nreturn [{ json: {\n  batch_size: rows.length, recovered, invalid: count('invalid'),\n  unresolved: count('catch_all') + count('unknown'), pending: count('pending'),\n  review: count('review'), incomplete: count('incomplete'), retry: count('retry'),\n  check_input: count('check_input'), remaining: $('Choose unresolved rows').first().json.remaining,\n  job_cost_usd: total / 1e6,\n  cost_per_recovered_usd: recovered ? Math.round(total / recovered) / 1e6 : null\n} }];"
+      },
+      "id": "88d2c9ad-2032-4196-a716-b16da5c0bd60",
+      "name": "Cost per recovered address",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3500,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "width": 610,
+        "height": 570,
+        "color": 4,
+        "content": "## How it works\nRecheck uncertain work emails after a first verification pass. This workflow selects unique unresolved rows, checks a small batch, writes results into Google Sheets and reports cost per recovered address. Tested in n8n 2.50.9 with built-in nodes.\n\n## How to set up\n1. Execute manually with the defaults. Five example rows produce three candidates without credentials or API calls.\n2. Copy your list to a private tab with **email**, **status**, **inboxfound_status**, **inboxfound_usd** in A1 to D1. Leave the last two columns empty.\n3. Connect the same Google Sheets credential with edit access to both Sheets nodes. In **Setup**, paste the spreadsheet ID between /d/ and /edit in the URL as **sheetId** and enter the tab name under **tab**.\n4. Keep **live** false and check **Preview only** before proceeding."
+      },
+      "id": "c3aed8c7-a888-4395-9eca-83175ac5b324",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "width": 670,
+        "height": 300,
+        "color": 5,
+        "content": "## Check only unresolved rows\nCatch-all, accept-all, risky and unknown rows qualify. The workflow skips duplicate addresses, malformed inputs, previously checked rows and other verdicts.\n\nThe first 20 eligible emails enter each manual batch. Work on a copy with unique email cells. Keep it unchanged until the workflow finishes."
+      },
+      "id": "bdd1484a-44c2-4f7b-b650-b8ff043de86c",
+      "name": "Selection rules",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -130
+      ]
+    },
+    {
+      "parameters": {
+        "width": 1020,
+        "height": 370,
+        "color": 5,
+        "content": "## Enable live verification\nCreate a verify-only [InboxFound key](https://inboxfound.com/sign-up?returnTo=/app/keys). Save it in an n8n Header Auth credential. Use Authorization as the header name and prefix your key with Bearer and a space. Select that credential on all three HTTP Request nodes.\n\nSet **live** to true only when ready. Each definite verdict costs $0.002, at most $0.04 per batch. Keep **runTag** unchanged on retries. Change it only when intentionally purchasing fresh checks after clearing the output cells. If a request fails, check the credentials, scope and balance before resuming."
+      },
+      "id": "a1c90cdd-75d4-42b1-be7f-37805f3e5cf1",
+      "name": "Connect InboxFound",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1350,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "width": 515,
+        "height": 260,
+        "color": 6,
+        "content": "## Slow checks\nThe loop waits five seconds between status reads, up to 30 times. It never resubmits a job. Rerun with the same runTag for pending or retry rows. Review errors and billing before repeating. Never treat a pending, incomplete or review result as valid."
+      },
+      "id": "ec9194a3-9059-4e2e-892b-2e0f34785720",
+      "name": "Resume pending work",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2450,
+        535
+      ]
+    },
+    {
+      "parameters": {
+        "width": 690,
+        "height": 245,
+        "color": 5,
+        "content": "## Read your results\nOnly **inboxfound_status** and **inboxfound_usd** are updated, matching each unique email. The last node divides all job costs by the count of valid addresses. Replayed jobs retain their original costs. No valid results means a null cost per recovery. No email is sent."
+      },
+      "id": "872ed0fd-6b4b-4783-b43a-9d42d6941ebd",
+      "name": "Use the report",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3020,
+        30
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Setup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Setup": {
+      "main": [
+        [
+          {
+            "node": "Sheet connected?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheet connected?": {
+      "main": [
+        [
+          {
+            "node": "Read leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Try example rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read leads": {
+      "main": [
+        [
+          {
+            "node": "Choose unresolved rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose unresolved rows": {
+      "main": [
+        [
+          {
+            "node": "Run live checks?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run live checks?": {
+      "main": [
+        [
+          {
+            "node": "Check rate and scope",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preview only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check rate and scope": {
+      "main": [
+        [
+          {
+            "node": "Limit verification spend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit verification spend": {
+      "main": [
+        [
+          {
+            "node": "Hash retry keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash retry keys": {
+      "main": [
+        [
+          {
+            "node": "Prepare batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare batch": {
+      "main": [
+        [
+          {
+            "node": "Submit checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit checks": {
+      "main": [
+        [
+          {
+            "node": "Match jobs and check progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match jobs and check progress": {
+      "main": [
+        [
+          {
+            "node": "Still working?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still working?": {
+      "main": [
+        [
+          {
+            "node": "Wait five seconds",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare sheet updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait five seconds": {
+      "main": [
+        [
+          {
+            "node": "Refresh job statuses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh job statuses": {
+      "main": [
+        [
+          {
+            "node": "Match jobs and check progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Try example rows": {
+      "main": [
+        [
+          {
+            "node": "Choose unresolved rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare sheet updates": {
+      "main": [
+        [
+          {
+            "node": "Update results by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update results by email": {
+      "main": [
+        [
+          {
+            "node": "Cost per recovered address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

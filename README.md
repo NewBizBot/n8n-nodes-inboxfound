@@ -13,6 +13,10 @@ Official [n8n](https://n8n.io/) community node for **[InboxFound](https://inboxf
 - **AI Agent Tool ready**: Marked `usableAsTool: true` so n8n AI Agent nodes can call InboxFound directly.
 - **Zero runtime dependencies**: Built exclusively on `n8n-workflow` helpers.
 
+## Recover catch-all emails from Google Sheets
+
+[Preview a CSV locally](https://inboxfound.com/integrations/n8n?utm_source=github&utm_medium=readme&utm_campaign=sheets_rescue#sheets) or [import the Google Sheets workflow](./examples/cloud-ready/README.md) on n8n Cloud or self-hosted n8n. Start with five synthetic rows for free. Live runs check up to 20 unresolved addresses, write verdicts back to a copy of your sheet and report cost per recovered address. No community node is required.
+
 ## Installation
 
 ### In n8n (Community Nodes)
