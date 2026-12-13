@@ -530,13 +530,28 @@ describe('Flagship HubSpot + Google Sheets + OpenAI + Gmail + Slack pipeline', (
     const findOnlyManifest = runCode(
       'Store admitted batch manifest',
       [{ findResults, has_verify: false, verifyRequests: [] }],
-      { 'Has catch-all verify jobs?': { findResults, has_verify: false, verifyRequests: [] } },
+      {
+        'Build Find & Verify batches': { ...batches, has_find: true, has_verify: false },
+        'Record find batch response': { findResults },
+      },
     )[0];
     expect(findOnlyManifest.findResults).toHaveLength(5);
     expect(findOnlyManifest.verifyResults).toEqual([]);
 
+    // Also test verify-only batch manifest (has_find === false)
+    const verifyOnlyManifest = runCode(
+      'Store admitted batch manifest',
+      [{ results: verifyResults }],
+      {
+        'Build Find & Verify batches': { ...batches, has_find: false, has_verify: true },
+      },
+    )[0];
+    expect(verifyOnlyManifest.findResults).toEqual([]);
+    expect(verifyOnlyManifest.verifyResults).toHaveLength(20);
+
     const manifest = runCode('Store admitted batch manifest', [{ results: verifyResults }], {
-      'Has catch-all verify jobs?': afterFind,
+      'Build Find & Verify batches': batches,
+      'Record find batch response': afterFind,
     })[0];
     expect(manifest.findResults).toHaveLength(5);
     expect(manifest.verifyResults).toHaveLength(20);
@@ -668,7 +683,7 @@ describe('Flagship HubSpot + Google Sheets + OpenAI + Gmail + Slack pipeline', (
         { message: { content: 'Plain text draft body for review.' } },
       ],
       {
-        'Create Gmail drafts enabled?': verifiedTwo,
+        'Classify 4-way verdicts': verifiedTwo,
         'Configure pipeline settings': liveSettings,
       },
     );
@@ -684,7 +699,7 @@ describe('Flagship HubSpot + Google Sheets + OpenAI + Gmail + Slack pipeline', (
         'Format Gmail draft payload',
         [{ message: { content: '{"subject":"Hi","body":"Hello"}' } }],
         {
-          'Create Gmail drafts enabled?': [{ email: '' }],
+          'Classify 4-way verdicts': [{ verdict_category: 'verified', email: '' }],
           'Configure pipeline settings': liveSettings,
         },
       ),
@@ -743,5 +758,30 @@ describe('Flagship HubSpot + Google Sheets + OpenAI + Gmail + Slack pipeline', (
     expect(errorAlert.sanitized_error).not.toContain('user@example.org');
     expect(errorAlert.slack_error_text).toContain('Bearer [redacted]');
     expect(errorAlert.slack_error_text).toContain('[redacted-email]');
+  });
+
+  it('never references multi-output IF/Switch nodes via $() and sets explicit Slack/OpenAI resource+operation', () => {
+    const typeByName = new Map(nodes.map((n) => [n.name, n.type]));
+    for (const node of nodes) {
+      const serialized = JSON.stringify(node.parameters || {});
+      for (const match of serialized.matchAll(/\$\((?:\\"|')([^'"\\]+)(?:\\"|')\)/g)) {
+        const refType = typeByName.get(match[1]);
+        expect(refType, `Dangling ref $('${match[1]}') in ${node.name}`).toBeTruthy();
+        expect(
+          refType !== 'n8n-nodes-base.if' && refType !== 'n8n-nodes-base.switch',
+          `Node "${node.name}" must not call $('${match[1]}') on multi-output node (${refType})`,
+        ).toBe(true);
+      }
+      if (node.type === 'n8n-nodes-base.slack') {
+        expect(node.parameters.resource).toBe('message');
+        expect(node.parameters.operation).toBe('post');
+      }
+      if (node.type === '@n8n/n8n-nodes-langchain.openAi') {
+        expect(node.parameters.resource).toBe('text');
+        expect(node.parameters.operation).toBe('message');
+      }
+    }
+    const overview = nodes.find((n) => n.name === 'Pipeline Overview & Setup Guide')!;
+    expect(overview.parameters.height).toBeGreaterThanOrEqual(880);
   });
 });
