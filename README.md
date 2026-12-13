@@ -29,7 +29,7 @@ Official [n8n](https://n8n.io/) community node for **[InboxFound](https://inboxf
 
 ## Credentials
 
-1. Create a free account at [inboxfound.com](https://inboxfound.com) (includes up to 500 free finds or 2,000 verifies, no card required).
+1. Create a free account at [inboxfound.com](https://inboxfound.com) (`$0.25` free signup credit — `$0.008/find`, `$0.002/verify`, `$0` on unresolved catch-alls, no card required).
 2. Generate an API key at [inboxfound.com/app/keys](https://inboxfound.com/app/keys) scoped to `find`, `verify`, or both.
 3. In n8n, create a new **InboxFound API** credential, paste your `ak_…` key, and click **Save** — n8n automatically verifies your key against `GET /api/v1/account` at `$0.00`.
 
@@ -60,6 +60,8 @@ Import any file from [`examples/`](./examples/) directly into n8n (**Workflows �
 - [`examples/webhook-find-email.json`](./examples/webhook-find-email.json) — Expose a 1-step JSON enrichment webhook backed by InboxFound.
 
 ### Cloud-Ready HTTP Templates (Zero Install — Works on n8n Cloud & Self-Hosted)
+- [`examples/cloud-ready/hubspot-sheets-slack-catchall-lead-pipeline.json`](./examples/cloud-ready/hubspot-sheets-slack-catchall-lead-pipeline.json) — **Flagship 6-system RevOps pipeline** connecting Schedule/Manual triggers, HubSpot, Google Sheets, InboxFound dual-lane Find + Verify batches with SHA-256 retry keys and pre-flight budget guard, optional OpenAI → Gmail Drafts (never auto-sent), and Slack digests + Error Trigger monitoring (includes a zero-credential `live: false` dry-run).
+- [`examples/cloud-ready/recover-catch-all-google-sheets.json`](./examples/cloud-ready/recover-catch-all-google-sheets.json) — Recheck unresolved catch-all, risky, and unknown addresses in Google Sheets with bounded polling and cost-per-recovered-address reporting.
 - [`examples/cloud-ready/enrich-leads-http.json`](./examples/cloud-ready/enrich-leads-http.json) — Built-in HTTP Request name+domain waterfall (`POST /api/v1/find?wait=true`).
 - [`examples/cloud-ready/verify-email-list-http.json`](./examples/cloud-ready/verify-email-list-http.json) — Bulk email list verification isolating hard bounces and `$0` unresolved catch-alls.
 - [`examples/cloud-ready/webhook-find-email-http.json`](./examples/cloud-ready/webhook-find-email-http.json) — Real-time inbound webhook lead enrichment using core n8n nodes only.

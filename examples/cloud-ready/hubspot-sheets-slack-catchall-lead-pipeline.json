@@ -1,0 +1,1986 @@
+{
+  "name": "Qualify HubSpot & Google Sheets Leads with Catch-All Verification, AI Drafts & Slack Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "width": 560,
+        "height": 500,
+        "color": 4,
+        "content": "## How it works\nQualify HubSpot & Google Sheets leads end-to-end on a daily schedule or manual run. Pre-spend hygiene strips duplicates, malformed syntax, disposable domains, and generic role addresses before calling **InboxFound** (`$0.008/find`, `$0.002/verify`, `$0` on unresolved catch-alls).\n\n## Systems connected\n- **HubSpot** — Pull contacts, promote verified MQLs, suppress bounces, queue `$0` catch-alls.\n- **Google Sheets** — Read leads, update verified rows (`RAW`), append suppression & review tabs.\n- **InboxFound REST API** — Pre-flight budget/scope guard, dual-lane Find + Verify batches, SHA-256 retry keys & bounded polling.\n- **OpenAI + Gmail** — Optional personalized B2B intro saved as **Gmail Drafts** (never auto-sent).\n- **Slack + Error Trigger** — RevOps cost-per-lead digest, low-balance alerts & PII-redacted error monitoring.\n\n## Safe dry-run test\nClick **Execute workflow** immediately with defaults (`live: false`). Eight RFC 2606 synthetic leads run through hygiene filtering and simulate all 4 verdicts with **zero credentials or API calls**.\n\n## Setup steps\n1. Sign up free at [inboxfound.com](https://inboxfound.com) (`$0.25` free signup credit — no card required) and create a key with `find` + `verify` scopes.\n2. Add a **Header Auth** credential (`Authorization: Bearer YOUR_KEY`) to all 4 InboxFound HTTP nodes.\n3. Attach HubSpot, Google Sheets, Slack (and optional OpenAI + Gmail) credentials, update **Configure pipeline settings**, then set `live: true`.\n\n## Customization\nAdjust `maxLeadsPerRun`, toggle `useHubSpot`, `useGoogleSheets`, or `createGmailDrafts`, and keep `runTag` unchanged on retries for `$0.00` idempotent replay."
+      },
+      "id": "3bb6d0d0-9933-484d-a450-c63a2e8b589b",
+      "name": "Pipeline Overview & Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "width": 1740,
+        "height": 1140,
+        "color": 5,
+        "content": "## Phase 1: Triggers & Multi-Source Lead Ingestion\nRuns on a daily schedule (08:00) or manually. In dry-run mode (`live: false`), loads 8 synthetic RFC 2606 leads with zero external calls. In live mode, ingests HubSpot contacts and Google Sheets rows in parallel and merges them cleanly."
+      },
+      "id": "8375aaf6-9716-4bdb-a49d-da4179a38ba2",
+      "name": "Phase 1: Triggers & Multi-Source Lead Ingestion",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "width": 780,
+        "height": 1140,
+        "color": 6,
+        "content": "## Phase 2: Pre-Spend Hygiene & Dry-Run Gate\nNormalizes domains/URLs, deduplicates across HubSpot & Sheets, strips malformed syntax, disposable domains (`mailinator.com`), and role addresses (`info@`) BEFORE spend, splits Find vs Verify lanes, caps `maxLeadsPerRun`, and calculates exact `max_spend_usd`."
+      },
+      "id": "8793e8ac-774c-41d7-a19e-72b1279182d4",
+      "name": "Phase 2: Pre-Spend Hygiene & Dry-Run Gate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "width": 3440,
+        "height": 1140,
+        "color": 2,
+        "content": "## Phase 3: Budget Guard & InboxFound Batch Verification\nChecks live balance, scopes (`find`/`verify`), and rates (`$0.008`/`$0.002`) before spending — pausing to Slack if balance is low. Hashes deterministic SHA-256 retry keys, submits Find & Verify batches, and polls `POST /api/v1/jobs/batch` (max 20 IDs/call, up to 30 rounds) with strict identity checks."
+      },
+      "id": "9ea42278-b324-4af5-a872-449a7a511ebc",
+      "name": "Phase 3: Budget Guard & InboxFound Batch Verification",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "width": 1640,
+        "height": 1700,
+        "color": 7,
+        "content": "## Phase 4: 4-Way CRM & Sheet Sync + AI Gmail Drafts\nRoutes settled outcomes into 4 lanes: **Verified** (HubSpot MQL + Sheet `RAW` update + optional OpenAI → **Gmail Draft**, never auto-sent), **Invalid** (HubSpot suppression + Sheet log), **$0 Unresolved Catch-All** (manual review queue), and **Retry/Incomplete** (`$0.00` idempotent replay)."
+      },
+      "id": "f9e83c6b-485a-4c58-a18a-4f19cf8ae3d3",
+      "name": "Phase 4: 4-Way CRM & Sheet Sync + AI Gmail Drafts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "width": 960,
+        "height": 1000,
+        "color": 3,
+        "content": "## Phase 5: RevOps Slack Digest & Ops Error Monitoring\nPosts a PII-free RevOps summary digest (verified/found, bounces prevented, `$0` unresolved, hygiene skips, exact USD spend, cost per qualified lead). Bottom lane captures any workflow error via Error Trigger, redacts emails/tokens, and alerts Slack."
+      },
+      "id": "fd376f03-fd24-4341-af51-1400deb8af54",
+      "name": "Phase 5: RevOps Slack Digest & Ops Error Monitoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "498c4c76-edc9-49f7-a152-4034b9a87342",
+      "name": "Run on daily schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        360
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4e043ffb-3056-422c-a04f-5941afeafa85",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"live\": false,\n  \"runTag\": \"revops-daily-v1\",\n  \"maxLeadsPerRun\": 25,\n  \"useHubSpot\": true,\n  \"useGoogleSheets\": true,\n  \"sheetId\": \"\",\n  \"leadsTab\": \"Leads\",\n  \"suppressedTab\": \"Suppressed_Invalids\",\n  \"reviewTab\": \"Manual_Review_Queue\",\n  \"slackChannelId\": \"C0000000000\",\n  \"createGmailDrafts\": false,\n  \"senderCompany\": \"Acme RevOps\",\n  \"valueProp\": \"helping B2B revenue teams recover valid catch-all prospects without hurting sender reputation\"\n}",
+        "options": {}
+      },
+      "id": "b7d1bfe9-deb7-4c2d-a229-b860bd547027",
+      "name": "Configure pipeline settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        340,
+        490
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "57dc5106-6069-43a7-a16a-97fa0e6137ef",
+              "leftValue": "={{ $json.live === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9a83e2c5-2b50-44b2-a036-43898ab7dc4c",
+      "name": "Run in live mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        490
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "56d27a84-b3cd-4402-a038-899fd84a8161",
+              "leftValue": "={{ $('Configure pipeline settings').first().json.useHubSpot === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "44a320c9-6459-4589-a21b-52fda7dbab46",
+      "name": "HubSpot enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        310
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 50,
+        "additionalFields": {
+          "properties": [
+            "email",
+            "firstname",
+            "lastname",
+            "company",
+            "website",
+            "hs_lead_status",
+            "lifecyclestage"
+          ]
+        }
+      },
+      "id": "91590bfa-274a-4ce5-ad7e-d0b4ca94e447",
+      "name": "Fetch HubSpot leads to qualify",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        1080,
+        220
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((item) => item.json || {});\nconst prop = (row, key) => {\n  const nested = row.properties?.[key];\n  if (nested && typeof nested === 'object' && 'value' in nested) return String(nested.value ?? '').trim();\n  if (nested !== undefined && nested !== null) return String(nested).trim();\n  if (row[key] !== undefined && row[key] !== null) return String(row[key]).trim();\n  return '';\n};\nconst leads = [];\nfor (const row of items) {\n  if (!row || Object.keys(row).length === 0) continue;\n  const email = prop(row, 'email');\n  const first = prop(row, 'firstname') || prop(row, 'first_name');\n  const last = prop(row, 'lastname') || prop(row, 'last_name');\n  const fullName = [first, last].filter(Boolean).join(' ').trim();\n  const domain = prop(row, 'website') || prop(row, 'domain');\n  if (!email && !fullName && !domain) continue;\n  leads.push({\n    json: {\n      source: 'hubspot',\n      hubspot_id: String(row.vid ?? row.id ?? row['canonical-vid'] ?? '').trim(),\n      first_name: first,\n      last_name: last,\n      full_name: fullName,\n      company: prop(row, 'company'),\n      domain,\n      email,\n      status: prop(row, 'hs_lead_status') || prop(row, 'status') || 'unknown',\n      inboxfound_status: prop(row, 'inboxfound_status'),\n    },\n  });\n}\nreturn leads.length ? leads : [{ json: { _skip_source: true, source: 'hubspot' } }];"
+      },
+      "id": "92dfc93c-e9a4-4797-a4ff-175f032caa8d",
+      "name": "Tag HubSpot leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"_skip_source\": true,\n  \"source\": \"hubspot\"\n}",
+        "options": {}
+      },
+      "id": "d93b12b5-fd4c-4d7a-ad14-acb2d2d669da",
+      "name": "Skip HubSpot source",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1080,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5a377d49-0fca-4bd4-a691-4d916a9539ca",
+              "leftValue": "={{ $('Configure pipeline settings').first().json.useGoogleSheets === true && $('Configure pipeline settings').first().json.sheetId.trim().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "23ee531d-c840-43dc-aac7-8b4ea4a74350",
+      "name": "Google Sheets enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        670
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure pipeline settings').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Configure pipeline settings').first().json.leadsTab }}"
+        },
+        "options": {}
+      },
+      "id": "91eff70b-2603-498b-a54f-166bfd51b97a",
+      "name": "Read Google Sheets leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1080,
+        580
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((item) => item.json || {});\nconst leads = [];\nfor (const row of items) {\n  if (!row || Object.keys(row).length === 0) continue;\n  const rawEmail = row.email !== undefined && row.email !== null ? String(row.email) : '';\n  const first = String(row.first_name ?? row.firstName ?? '').trim();\n  const last = String(row.last_name ?? row.lastName ?? '').trim();\n  const fullName = String(row.full_name ?? row.name ?? [first, last].filter(Boolean).join(' ')).trim();\n  const domain = String(row.domain ?? row.website ?? '').trim();\n  if (!rawEmail.trim() && !fullName && !domain) continue;\n  leads.push({\n    json: {\n      source: 'google_sheets',\n      hubspot_id: String(row.hubspot_id ?? '').trim(),\n      first_name: first || (fullName.split(/\\s+/)[0] || ''),\n      last_name: last || fullName.split(/\\s+/).slice(1).join(' '),\n      full_name: fullName,\n      company: String(row.company ?? '').trim(),\n      domain,\n      email: rawEmail,\n      status: String(row.status ?? '').trim(),\n      inboxfound_status: String(row.inboxfound_status ?? '').trim(),\n    },\n  });\n}\nreturn leads.length ? leads : [{ json: { _skip_source: true, source: 'google_sheets' } }];"
+      },
+      "id": "c74061ac-c783-4878-a516-e0abffea6b7d",
+      "name": "Tag Google Sheets leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"_skip_source\": true,\n  \"source\": \"google_sheets\"\n}",
+        "options": {}
+      },
+      "id": "60096155-1ef3-42f7-af87-f233f565afc3",
+      "name": "Skip Google Sheets source",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1080,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "e907acbd-59fe-4e1e-a983-44d34fae7de2",
+      "name": "Merge CRM & Sheet leads",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1560,
+        490
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "if ($input.first().json.live === true) {\n  throw new Error('Dry-run fixture loader only executes when live is false.');\n}\n// 8 synthetic RFC 2606 leads covering all verification lanes, verdict tiers, and hygiene filters.\nconst syntheticLeads = [\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-101',\n    first_name: 'Elena',\n    last_name: 'Vance',\n    full_name: 'Elena Vance',\n    company: 'Northstar Cloud',\n    domain: 'https://www.northstar.example.com/about',\n    email: 'elena.vance@northstar.example.com',\n    status: 'catch_all',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Marcus',\n    last_name: 'Chen',\n    full_name: 'Marcus Chen',\n    company: 'Harbor Logistics',\n    domain: 'harbor.example.org',\n    email: 'marcus.chen@harbor.example.org',\n    status: 'risky',\n    inboxfound_status: '',\n  },\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-102',\n    first_name: 'Priya',\n    last_name: 'Nair',\n    full_name: 'Priya Nair',\n    company: 'Meridian Health',\n    domain: 'meridian.example.net',\n    email: 'priya.nair@meridian.example.net',\n    status: 'unknown',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'David',\n    last_name: 'Kowalski',\n    full_name: 'David Kowalski',\n    company: 'Vanguard Systems',\n    domain: 'https://www.vanguard.example.com/team?ref=sheet',\n    email: '',\n    status: 'missing_email',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Elena',\n    last_name: 'Vance',\n    full_name: 'Elena Vance',\n    company: 'Northstar Cloud',\n    domain: 'northstar.example.com',\n    email: ' ELENA.VANCE@NORTHSTAR.EXAMPLE.COM ',\n    status: 'catch-all',\n    inboxfound_status: '',\n  },\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-103',\n    first_name: 'Jordan',\n    last_name: 'Lee',\n    full_name: 'Jordan Lee',\n    company: 'Apex Freight',\n    domain: 'apex.example.org',\n    email: 'jordan.lee@@apex..example',\n    status: 'risky',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Alex',\n    last_name: 'Rivera',\n    full_name: 'Alex Rivera',\n    company: 'Temp Signup Co',\n    domain: 'mailinator.com',\n    email: 'alex.rivera@mailinator.com',\n    status: 'unknown',\n    inboxfound_status: '',\n  },\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-104',\n    first_name: 'General',\n    last_name: 'Inbox',\n    full_name: 'General Inbox',\n    company: 'Example Org',\n    domain: 'example.org',\n    email: 'info@example.org',\n    status: 'catch_all',\n    inboxfound_status: '',\n  },\n];\nreturn syntheticLeads.map((lead) => ({ json: lead }));"
+      },
+      "id": "28dc35bf-2710-46a6-af9c-c8cc745c8342",
+      "name": "Load dry-run synthetic leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        960
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure pipeline settings').first().json;\nif (typeof settings.live !== 'boolean') {\n  throw new Error('Configure pipeline settings.live must be a boolean (true or false).');\n}\nif (!/^[a-zA-Z0-9_-]{1,32}$/.test(String(settings.runTag ?? ''))) {\n  throw new Error('Configure pipeline settings.runTag must be 1-32 alphanumeric, underscore, or hyphen characters.');\n}\nconst maxLeads = Number(settings.maxLeadsPerRun ?? 25);\nif (!Number.isInteger(maxLeads) || maxLeads < 1 || maxLeads > 100) {\n  throw new Error('Configure pipeline settings.maxLeadsPerRun must be an integer between 1 and 100.');\n}\n\nconst DISPOSABLE_DOMAINS = new Set([\n  'mailinator.com', 'guerrillamail.com', '10minutemail.com', 'tempmail.com',\n  'yopmail.com', 'throwaway.email', 'sharklasers.com', 'trashmail.com',\n  'getnada.com', 'dispostable.com',\n]);\nconst CONSUMER_DOMAINS = new Set([\n  'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com',\n  'icloud.com', 'aol.com', 'protonmail.com', 'live.com',\n]);\nconst ROLE_LOCAL_PARTS = new Set([\n  'info', 'sales', 'support', 'admin', 'contact', 'hello', 'billing',\n  'help', 'office', 'team', 'noreply', 'no-reply', 'marketing', 'hr',\n  'careers', 'privacy', 'security', 'webmaster', 'postmaster', 'abuse',\n]);\n\nconst EMAIL_RE = /^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\\.[a-z0-9-]+)+$/;\nconst DOMAIN_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;\n\nfunction normalizeDomain(raw) {\n  let v = String(raw ?? '').trim();\n  if (!v) return '';\n  v = v.replace(/^https?:\\/\\//i, '');\n  v = v.split(/[/?#]/, 1)[0] || '';\n  if (v.includes('@')) return '';\n  v = v.replace(/:\\d+$/, '').toLowerCase().replace(/^www\\./, '').replace(/\\.+$/, '');\n  return DOMAIN_RE.test(v) ? v : '';\n}\n\nconst rawRows = $input.all()\n  .map((item) => item.json)\n  .filter((row) => row && !row._skip_source && Object.keys(row).length > 0);\n\nconst seenKeys = new Set();\nconst eligible = [];\nconst hygieneSkipped = [];\nconst skipped = {\n  duplicate: 0,\n  syntax_error: 0,\n  disposable_domain: 0,\n  consumer_domain: 0,\n  role_address: 0,\n  already_checked: 0,\n  other_status: 0,\n};\n\nfor (const row of rawRows) {\n  const source = String(row.source ?? 'google_sheets').trim() || 'google_sheets';\n  const prevIfStatus = String(row.inboxfound_status ?? '').trim().toLowerCase();\n  if (!['', 'pending', 'retry'].includes(prevIfStatus)) {\n    skipped.already_checked++;\n    continue;\n  }\n\n  const rawEmail = String(row.email ?? '');\n  const trimmedEmail = rawEmail.trim();\n  const normEmail = trimmedEmail.toLowerCase();\n  const statusNorm = String(row.status ?? '').trim().toLowerCase().replace(/[\\s_-]+/g, '');\n  const first = String(row.first_name ?? '').trim();\n  const last = String(row.last_name ?? '').trim();\n  const fullName = String(row.full_name ?? [first, last].filter(Boolean).join(' '))\n    .replace(/\\s+/g, ' ')\n    .trim();\n  const company = String(row.company ?? '').trim();\n  const domainFromRow = normalizeDomain(row.domain ?? row.website ?? '');\n\n  if (trimmedEmail.length > 0) {\n    // Lane B candidate: existing email needing catch-all / risky / unknown verification\n    if (!['', 'catchall', 'acceptall', 'risky', 'unknown', 'unverified', 'open', 'new'].includes(statusNorm)) {\n      skipped.other_status++;\n      continue;\n    }\n    if (normEmail.length > 254 || !EMAIL_RE.test(normEmail)) {\n      skipped.syntax_error++;\n      hygieneSkipped.push({ source, reason: 'syntax_error' });\n      continue;\n    }\n    const dedupeKey = 'email:' + normEmail;\n    if (seenKeys.has(dedupeKey)) {\n      skipped.duplicate++;\n      hygieneSkipped.push({ source, reason: 'duplicate' });\n      continue;\n    }\n    seenKeys.add(dedupeKey);\n\n    const [localPart, emailDomain] = normEmail.split('@');\n    if (DISPOSABLE_DOMAINS.has(emailDomain)) {\n      skipped.disposable_domain++;\n      hygieneSkipped.push({ source, reason: 'disposable_domain' });\n      continue;\n    }\n    if (ROLE_LOCAL_PARTS.has(localPart)) {\n      skipped.role_address++;\n      hygieneSkipped.push({ source, reason: 'role_address' });\n      continue;\n    }\n\n    eligible.push({\n      lane: 'verify',\n      source,\n      hubspot_id: String(row.hubspot_id ?? '').trim(),\n      first_name: first,\n      last_name: last,\n      full_name: fullName,\n      company,\n      domain: domainFromRow || emailDomain,\n      email: normEmail,\n      original_email: rawEmail,\n      input_status: statusNorm || 'unknown',\n    });\n  } else {\n    // Lane A candidate: missing email, enrich from full name + corporate domain\n    if (fullName.length < 2 || !domainFromRow) {\n      skipped.syntax_error++;\n      hygieneSkipped.push({ source, reason: 'syntax_error' });\n      continue;\n    }\n    if (DISPOSABLE_DOMAINS.has(domainFromRow)) {\n      skipped.disposable_domain++;\n      hygieneSkipped.push({ source, reason: 'disposable_domain' });\n      continue;\n    }\n    if (CONSUMER_DOMAINS.has(domainFromRow)) {\n      skipped.consumer_domain++;\n      hygieneSkipped.push({ source, reason: 'consumer_domain' });\n      continue;\n    }\n    const dedupeKey = 'find:' + fullName.toLowerCase() + '|' + domainFromRow;\n    if (seenKeys.has(dedupeKey)) {\n      skipped.duplicate++;\n      hygieneSkipped.push({ source, reason: 'duplicate' });\n      continue;\n    }\n    seenKeys.add(dedupeKey);\n\n    eligible.push({\n      lane: 'find',\n      source,\n      hubspot_id: String(row.hubspot_id ?? '').trim(),\n      first_name: first || fullName.split(' ')[0] || '',\n      last_name: last || fullName.split(' ').slice(1).join(' '),\n      full_name: fullName,\n      company,\n      domain: domainFromRow,\n      email: '',\n      original_email: '',\n      input_status: statusNorm || 'missingemail',\n    });\n  }\n}\n\nconst selected = eligible.slice(0, maxLeads);\nconst findJobs = selected.filter((item) => item.lane === 'find');\nconst verifyJobs = selected.filter((item) => item.lane === 'verify');\nconst maxFindMicros = findJobs.length * 8000;\nconst maxVerifyMicros = verifyJobs.length * 2000;\nconst maxSpendMicros = maxFindMicros + maxVerifyMicros;\n\nreturn [{\n  json: {\n    live: settings.live === true && selected.length > 0,\n    dry_run: settings.live !== true,\n    run_tag: settings.runTag,\n    total_input: rawRows.length,\n    eligible_total: eligible.length,\n    selected_total: selected.length,\n    remaining_backlog: eligible.length - selected.length,\n    find_count: findJobs.length,\n    verify_count: verifyJobs.length,\n    hygiene_skipped_count: hygieneSkipped.length,\n    skipped,\n    max_spend_micros: maxSpendMicros,\n    max_spend_usd: maxSpendMicros / 1e6,\n    findJobs,\n    verifyJobs,\n    hygieneSkipped,\n  },\n}];"
+      },
+      "id": "0a6fa407-224e-4b18-aab9-dcd970ba408f",
+      "name": "Normalize, deduplicate & filter leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2d003205-3ac9-44e1-af49-583c83176bcb",
+              "leftValue": "={{ $json.live === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "10024af1-2a50-4557-a74a-4858bc4388dd",
+      "name": "Execute live InboxFound API?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2180,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $input.first().json;\nlet foundCount = 0;\nlet catchAllRecoveredCount = 0;\nlet invalidCount = 0;\nlet unresolvedCatchAllCount = 0;\nlet simulatedSpendMicros = 0;\n\nfor (const lead of (plan.findJobs || [])) {\n  // Simulate a qualified InboxFound find ($0.008 charged only on status: \"found\").\n  foundCount++;\n  simulatedSpendMicros += 8000;\n}\n\nfor (const lead of (plan.verifyJobs || [])) {\n  const st = String(lead.input_status || 'unknown');\n  if (st === 'catchall' || st === 'acceptall') {\n    catchAllRecoveredCount++;\n    simulatedSpendMicros += 2000;\n  } else if (st === 'risky') {\n    invalidCount++;\n    simulatedSpendMicros += 2000;\n  } else {\n    // Unresolved catch-all / unknown settles at $0.000.\n    unresolvedCatchAllCount++;\n  }\n}\n\nconst verifiedTotal = foundCount + catchAllRecoveredCount;\nconst simulatedSpendUsd = simulatedSpendMicros / 1e6;\nconst costPerQualifiedLeadUsd = verifiedTotal > 0\n  ? Math.round(simulatedSpendMicros / verifiedTotal) / 1e6\n  : null;\n\nconst slackPreviewLines = [\n  '[DRY-RUN PREVIEW] InboxFound RevOps Qualification Summary (run: ' + plan.run_tag + ')',\n  '• Qualified & Verified: ' + verifiedTotal + ' (' + foundCount + ' newly found, ' + catchAllRecoveredCount + ' catch-alls recovered)',\n  '• Invalid Bounces Prevented: ' + invalidCount,\n  '• $0 Unresolved Catch-Alls Queued for Review: ' + unresolvedCatchAllCount,\n  '• Pre-Spend Hygiene Skipped: ' + plan.hygiene_skipped_count + ' (duplicates: ' + plan.skipped.duplicate + ', syntax: ' + plan.skipped.syntax_error + ', disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ')',\n  '• Simulated Spend: $' + simulatedSpendUsd.toFixed(4) + ' (max ceiling: $' + Number(plan.max_spend_usd).toFixed(4) + ')',\n  '• Cost per Qualified Lead: ' + (costPerQualifiedLeadUsd !== null ? '$' + costPerQualifiedLeadUsd.toFixed(4) : 'N/A'),\n  '• External API Calls: 0 (set live: true after attaching credentials)',\n];\n\n// Strictly PII-free dry-run summary: no emails or lead names are emitted.\nreturn [{\n  json: {\n    dry_run: true,\n    run_tag: plan.run_tag,\n    api_calls_made: 0,\n    crm_updated: false,\n    sheets_updated: false,\n    gmail_drafts_created: 0,\n    slack_posted: false,\n    total_input: plan.total_input,\n    eligible_total: plan.eligible_total,\n    selected_total: plan.selected_total,\n    remaining_backlog: plan.remaining_backlog,\n    lanes: {\n      find: plan.find_count,\n      verify: plan.verify_count,\n    },\n    verdicts: {\n      verified: verifiedTotal,\n      found: foundCount,\n      catch_all_recovered: catchAllRecoveredCount,\n      invalid: invalidCount,\n      unresolved_catch_all: unresolvedCatchAllCount,\n      hygiene_skipped: plan.hygiene_skipped_count,\n    },\n    hygiene_breakdown: plan.skipped,\n    estimated_max_spend_usd: plan.max_spend_usd,\n    simulated_spend_usd: simulatedSpendUsd,\n    cost_per_qualified_lead_usd: costPerQualifiedLeadUsd,\n    slack_digest_preview: slackPreviewLines.join('\\n'),\n  },\n}];"
+      },
+      "id": "aded0b75-3c1c-4c06-a57f-9f333f4e4415",
+      "name": "Simulate dry-run pipeline outcomes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        840
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://inboxfound.com/api/v1/account",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "f7a46b5b-b2f3-4938-a82e-a870c67bc9e6",
+      "name": "Check account balance and scopes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2780,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const account = $input.first().json;\nconst plan = $('Normalize, deduplicate & filter leads').first().json;\nconst scopes = Array.isArray(account.scopes) ? account.scopes : [];\n\nif (plan.find_count > 0 && !scopes.includes('find')) {\n  throw new Error('InboxFound API key is missing required find scope.');\n}\nif (plan.verify_count > 0 && !scopes.includes('verify')) {\n  throw new Error('InboxFound API key is missing required verify scope.');\n}\nif (plan.find_count > 0 && account.rates?.findMicros !== 8000) {\n  throw new Error('Unexpected InboxFound find rate (expected $0.008 / 8000 micros). Check pricing before running.');\n}\nif (plan.verify_count > 0 && account.rates?.verifyMicros !== 2000) {\n  throw new Error('Unexpected InboxFound verify rate (expected $0.002 / 2000 micros). Check pricing before running.');\n}\nconst availableMicros = Number(account.availableMicros);\nif (!Number.isFinite(availableMicros) || availableMicros < 0) {\n  throw new Error('Invalid InboxFound account balance response.');\n}\n\nconst sufficientBalance = availableMicros >= plan.max_spend_micros;\nconst shortfallMicros = sufficientBalance ? 0 : plan.max_spend_micros - availableMicros;\nconst availableUsd = Math.round(availableMicros) / 1e6;\nconst shortfallUsd = Math.round(shortfallMicros) / 1e6;\n\nconst lowBalanceText = [\n  ':warning: *InboxFound Low Balance — Batch Paused Before Spend*',\n  '• Run Tag: `' + plan.run_tag + '`',\n  '• Queued Batch: ' + plan.find_count + ' finds ($0.008 max) + ' + plan.verify_count + ' verifies ($0.002 max)',\n  '• Estimated Max Batch Cost: *$' + Number(plan.max_spend_usd).toFixed(4) + '*',\n  '• Available Balance: *$' + availableUsd.toFixed(4) + '* (shortfall: $' + shortfallUsd.toFixed(4) + ')',\n  '• Action Required: Top up credits at https://inboxfound.com/app/billing and re-run with the same runTag.',\n].join('\\n');\n\nreturn [{\n  json: {\n    sufficient_balance: sufficientBalance,\n    available_micros: availableMicros,\n    available_usd: availableUsd,\n    max_spend_micros: plan.max_spend_micros,\n    max_spend_usd: plan.max_spend_usd,\n    shortfall_usd: shortfallUsd,\n    find_count: plan.find_count,\n    verify_count: plan.verify_count,\n    run_tag: plan.run_tag,\n    low_balance_slack_text: lowBalanceText,\n  },\n}];"
+      },
+      "id": "4fc019f0-d0b4-4d39-aa89-e71748cbef2f",
+      "name": "Verify scopes, rates & budget",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3020,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e421b6d8-626a-4625-a2f7-8cba3b9149a5",
+              "leftValue": "={{ $json.sufficient_balance === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "01e3aade-f4f7-4908-aee9-dbcb7c696563",
+      "name": "Sufficient InboxFound balance?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3260,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure pipeline settings').first().json.slackChannelId }}"
+        },
+        "text": "={{ $json.low_balance_slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "80a2db93-ccb9-4ed3-a857-3d7abc31165b",
+      "name": "Alert Slack on low balance",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        3500,
+        820
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Normalize, deduplicate & filter leads').first().json;\nconst items = [];\nfor (const lead of (plan.findJobs || [])) {\n  items.push({\n    json: {\n      ...lead,\n      hash_input: plan.run_tag + ':find:' + lead.full_name.toLowerCase() + '|' + lead.domain,\n    },\n  });\n}\nfor (const lead of (plan.verifyJobs || [])) {\n  items.push({\n    json: {\n      ...lead,\n      hash_input: plan.run_tag + ':verify:' + lead.email,\n    },\n  });\n}\nif (!items.length) {\n  throw new Error('No eligible leads available to hash.');\n}\nreturn items;"
+      },
+      "id": "ec3429c1-ed50-4bb4-a38c-87a332b4bab6",
+      "name": "Expand leads for key hashing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3500,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.hash_input }}",
+        "dataPropertyName": "idempotency_hash",
+        "encoding": "hex"
+      },
+      "id": "5813bf12-3683-49c7-a803-e51e295a36ef",
+      "name": "Hash deterministic retry keys",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        3740,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst KEY_RE = /^[a-zA-Z0-9_-]{16,100}$/;\nconst findRequests = [];\nconst findLeads = [];\nconst verifyRequests = [];\nconst verifyLeads = [];\n\nfor (const row of rows) {\n  const hash = String(row.idempotency_hash ?? '').trim().toLowerCase();\n  if (!/^[a-f0-9]{64}$/.test(hash)) {\n    throw new Error('Missing SHA-256 idempotency_hash from Crypto node.');\n  }\n  if (row.lane === 'find') {\n    const key = 'find_' + hash;\n    if (!KEY_RE.test(key)) throw new Error('Invalid find idempotency key format.');\n    findRequests.push({ name: row.full_name, domain: row.domain, key });\n    findLeads.push({ ...row, idempotency_key: key });\n  } else if (row.lane === 'verify') {\n    const key = 'verify_' + hash;\n    if (!KEY_RE.test(key)) throw new Error('Invalid verify idempotency key format.');\n    verifyRequests.push({ email: row.email, key });\n    verifyLeads.push({ ...row, idempotency_key: key });\n  } else {\n    throw new Error('Unknown lane for lead batching.');\n  }\n}\n\nreturn [{\n  json: {\n    has_find: findRequests.length > 0,\n    has_verify: verifyRequests.length > 0,\n    findRequests,\n    findLeads,\n    verifyRequests,\n    verifyLeads,\n  },\n}];"
+      },
+      "id": "d01cec8f-591a-4c6a-a136-97e82267bec7",
+      "name": "Build Find & Verify batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3980,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "99c31f4a-9693-4fb1-a922-6ec7003f0cdb",
+              "leftValue": "={{ $json.has_find === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5656d854-91b7-4463-a223-fcc5e9d952cb",
+      "name": "Has email find jobs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4220,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/find/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { jobs: $json.findRequests } }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "9f828f13-6083-4680-a4e2-5fff639d33ad",
+      "name": "Submit email find batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4460,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const batches = $('Build Find & Verify batches').first().json;\nconst resp = $input.first().json || {};\nreturn [{\n  json: {\n    findResults: Array.isArray(resp.results) ? resp.results : [],\n    has_verify: batches.has_verify,\n    verifyRequests: batches.verifyRequests,\n  },\n}];"
+      },
+      "id": "ca6788ca-b414-4fb4-a478-e818eb77f64e",
+      "name": "Record find batch response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4700,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const batches = $input.first().json;\nreturn [{\n  json: {\n    findResults: [],\n    has_verify: batches.has_verify,\n    verifyRequests: batches.verifyRequests,\n  },\n}];"
+      },
+      "id": "d59c5814-a14b-4db3-a5c5-62964edb5bda",
+      "name": "Skip empty find batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4460,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "870a2b94-6435-444e-a5e5-a0c816ca9534",
+              "leftValue": "={{ $json.has_verify === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "21c19793-e6fa-4dd2-a364-5ca6dcdbd579",
+      "name": "Has catch-all verify jobs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4940,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/verify/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { jobs: $json.verifyRequests } }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "67175530-bbae-4917-a0fd-97075bbb2c66",
+      "name": "Submit catch-all verify batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5180,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prior = $('Has catch-all verify jobs?').first().json;\nconst incoming = $input.first().json || {};\nreturn [{\n  json: {\n    findResults: Array.isArray(prior.findResults) ? prior.findResults : [],\n    verifyResults: prior.has_verify ? (Array.isArray(incoming.results) ? incoming.results : []) : [],\n  },\n}];"
+      },
+      "id": "122f5e98-cc0e-4975-aac9-ef07f3a6d36f",
+      "name": "Store admitted batch manifest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5420,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const batches = $('Build Find & Verify batches').first().json;\nconst admitted = $('Store admitted batch manifest').first().json;\nconst findReqs = batches.findRequests || [];\nconst findLeads = batches.findLeads || [];\nconst verifyReqs = batches.verifyRequests || [];\nconst verifyLeads = batches.verifyLeads || [];\nconst findRes = admitted.findResults || [];\nconst verifyRes = admitted.verifyResults || [];\n\nif (findRes.length !== findReqs.length || findRes.some((r, i) => r.key !== findReqs[i].key)) {\n  throw new Error('Unexpected find batch response alignment. No CRM or Sheet records will be modified.');\n}\nif (verifyRes.length !== verifyReqs.length || verifyRes.some((r, i) => r.key !== verifyReqs[i].key)) {\n  throw new Error('Unexpected verify batch response alignment. No CRM or Sheet records will be modified.');\n}\n\nconst fresh = $runIndex === 0\n  ? []\n  : $input.all().flatMap((item) => (Array.isArray(item.json?.jobs) ? item.json.jobs : []));\nconst matched = new Map(fresh.map((job) => [job.id, job]));\n\nconst ids = [];\nconst records = [];\n\nfor (let i = 0; i < findRes.length; i++) {\n  const entry = findRes[i];\n  const req = findReqs[i];\n  const lead = findLeads[i];\n  if (entry.error && !entry.job) {\n    const inputErr = ['invalid_name', 'invalid_domain', 'personal_provider_find_not_supported'].includes(entry.error);\n    records.push({\n      ...lead,\n      job_id: null,\n      inboxfound_status: inputErr ? 'check_input' : 'retry',\n      inboxfound_reason: entry.error,\n      mail_provider: null,\n      confidence: null,\n      charged_micros: 0,\n      inboxfound_usd: 0,\n    });\n    continue;\n  }\n  const id = entry.job?.id;\n  const job = $runIndex === 0 ? entry.job : matched.get(id);\n  if (\n    !id ||\n    !job ||\n    job.id !== id ||\n    job.operation !== 'find' ||\n    entry.name !== req.name ||\n    entry.domain !== req.domain ||\n    (job.result?.domain && job.result.domain.toLowerCase() !== req.domain.toLowerCase())\n  ) {\n    throw new Error('Find job identity mismatch. No CRM or Sheet records will be modified.');\n  }\n  ids.push(id);\n  let status = job.execution_state;\n  if (['queued', 'running'].includes(status)) {\n    status = 'pending';\n  } else if (status === 'complete') {\n    const verdict = job.result?.status;\n    status = ['found', 'not_found', 'unknown'].includes(verdict) ? verdict : 'unknown';\n  } else if (!['incomplete', 'review'].includes(status)) {\n    throw new Error('Unexpected find job execution_state.');\n  }\n  const cost = job.charged_micros;\n  if (!Number.isSafeInteger(cost) || cost < 0 || cost > 8000) {\n    throw new Error('Unexpected find job cost.');\n  }\n  records.push({\n    ...lead,\n    email: status === 'found' && job.result?.email ? String(job.result.email).trim().toLowerCase() : (lead.email || null),\n    job_id: id,\n    inboxfound_status: status,\n    inboxfound_reason: job.result?.reason ?? null,\n    mail_provider: job.result?.provider ?? null,\n    confidence: job.result?.confidence ?? null,\n    charged_micros: cost,\n    inboxfound_usd: cost / 1e6,\n  });\n}\n\nfor (let i = 0; i < verifyRes.length; i++) {\n  const entry = verifyRes[i];\n  const req = verifyReqs[i];\n  const lead = verifyLeads[i];\n  if (entry.error && !entry.job) {\n    records.push({\n      ...lead,\n      job_id: null,\n      inboxfound_status: entry.error === 'invalid_email' ? 'check_input' : 'retry',\n      inboxfound_reason: entry.error,\n      mail_provider: null,\n      confidence: null,\n      charged_micros: 0,\n      inboxfound_usd: 0,\n    });\n    continue;\n  }\n  const id = entry.job?.id;\n  const job = $runIndex === 0 ? entry.job : matched.get(id);\n  if (\n    !id ||\n    !job ||\n    job.id !== id ||\n    job.operation !== 'verify' ||\n    entry.email !== req.email ||\n    (job.result?.email && job.result.email.toLowerCase() !== req.email.toLowerCase())\n  ) {\n    throw new Error('Verify job identity mismatch. No CRM or Sheet records will be modified.');\n  }\n  ids.push(id);\n  let status = job.execution_state;\n  if (['queued', 'running'].includes(status)) {\n    status = 'pending';\n  } else if (status === 'complete') {\n    const verdict = job.result?.status;\n    status = ['valid', 'invalid', 'catch_all', 'unknown'].includes(verdict) ? verdict : 'unknown';\n  } else if (!['incomplete', 'review'].includes(status)) {\n    throw new Error('Unexpected verify job execution_state.');\n  }\n  const cost = job.charged_micros;\n  if (!Number.isSafeInteger(cost) || cost < 0 || cost > 2000) {\n    throw new Error('Unexpected verify job cost.');\n  }\n  records.push({\n    ...lead,\n    job_id: id,\n    inboxfound_status: status,\n    inboxfound_reason: job.result?.reason ?? null,\n    mail_provider: job.result?.provider ?? null,\n    confidence: null,\n    charged_micros: cost,\n    inboxfound_usd: cost / 1e6,\n  });\n}\n\n// Poll admitted job IDs in chunks of <=20 (API limit) for up to 30 rounds. Never re-submit on timeout.\nconst poll = records.some((r) => r.inboxfound_status === 'pending') && $runIndex < 30;\nif (poll) {\n  const chunks = [];\n  for (let i = 0; i < ids.length; i += 20) {\n    chunks.push(ids.slice(i, i + 20));\n  }\n  return chunks.map((chunk, chunkIndex) => ({\n    json: {\n      poll: true,\n      ids: chunk,\n      chunk_index: chunkIndex,\n      total_chunks: chunks.length,\n      records,\n    },\n  }));\n}\n\nreturn [{ json: { poll: false, ids, records } }];"
+      },
+      "id": "3b345078-61c3-4dcf-a760-9aa0b71bca12",
+      "name": "Match jobs & check progress",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5660,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2ae63c6-c725-428e-ae1c-c58532943c2d",
+              "leftValue": "={{ $json.poll === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c28513a0-0c3c-4cc7-ae96-8b5365698d48",
+      "name": "Still processing jobs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5920,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "id": "fda667f9-d6c0-460c-a5c1-334c67e41f85",
+      "name": "Wait five seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5920,
+        220
+      ],
+      "webhookId": "a278cd62-8058-422b-a341-24d163857639"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/jobs/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { ids: $json.ids } }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "f08e5297-58be-447d-adb8-770993132d1c",
+      "name": "Refresh InboxFound job batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5660,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure pipeline settings').first().json;\nconst records = $input.first().json.records || [];\n\nreturn records.map((row) => {\n  const st = String(row.inboxfound_status || 'unknown');\n  let verdictCategory = 'retry';\n  let hubspotNote = '';\n\n  if ((row.lane === 'find' && st === 'found') || (row.lane === 'verify' && st === 'valid')) {\n    verdictCategory = 'verified';\n    hubspotNote = 'InboxFound qualified (' + st + ' / ' + (row.inboxfound_reason || 'verified') + ', provider: ' + (row.mail_provider || 'unknown') + ', cost: $' + Number(row.inboxfound_usd || 0).toFixed(4) + ')';\n  } else if (st === 'invalid' || st === 'not_found') {\n    verdictCategory = 'invalid';\n    hubspotNote = 'InboxFound bounce suppression (' + st + ' / ' + (row.inboxfound_reason || 'rejected') + ', cost: $' + Number(row.inboxfound_usd || 0).toFixed(4) + ')';\n  } else if (st === 'catch_all' || st === 'unknown') {\n    verdictCategory = 'unresolved_catch_all';\n    hubspotNote = 'InboxFound $0 unresolved (' + st + ' / ' + (row.inboxfound_reason || 'catch_all_domain') + ') — queued for manual review';\n  } else {\n    verdictCategory = 'retry';\n    hubspotNote = 'InboxFound non-final status (' + st + ') — rerun with runTag ' + settings.runTag + ' for $0 replay';\n  }\n\n  return {\n    json: {\n      ...row,\n      verdict_category: verdictCategory,\n      hubspot_note: hubspotNote,\n      run_tag: settings.runTag,\n    },\n  };\n});"
+      },
+      "id": "010248a2-d89b-482b-ac9b-4b7698e62a1f",
+      "name": "Classify 4-way verdicts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6300,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1a6b5f7f-f7ff-4b7f-a876-b843e14ddcdc",
+                    "leftValue": "={{ $json.verdict_category }}",
+                    "rightValue": "verified",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Verified"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3ca75d5e-a6c9-4db9-a4f6-29c0c97fefc3",
+                    "leftValue": "={{ $json.verdict_category }}",
+                    "rightValue": "invalid",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invalid"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9b18e42a-dee6-4a2f-a3cf-387011e66cff",
+                    "leftValue": "={{ $json.verdict_category }}",
+                    "rightValue": "unresolved_catch_all",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Unresolved Catch-All"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extraOutput",
+          "renameFallbackOutput": "Retry / Incomplete"
+        }
+      },
+      "id": "d0cb811c-f289-4008-ae04-9bfaddee8c31",
+      "name": "Route verdicts to CRM & Sheets",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        6560,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "firstName": "={{ $json.first_name }}",
+          "lastName": "={{ $json.last_name }}",
+          "companyName": "={{ $json.company }}",
+          "lifeCycleStage": "marketingqualifiedlead",
+          "status": "OPEN",
+          "message": "={{ $json.hubspot_note }}"
+        },
+        "options": {}
+      },
+      "id": "fa1f1edf-da28-4965-ae4e-9cbb002f9884",
+      "name": "Promote verified contact in HubSpot",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        6840,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure pipeline settings').first().json;\nif (settings.useGoogleSheets === false || !String(settings.sheetId ?? '').trim()) return [];\nconst rows = $input.all().map((item) => item.json);\nreturn rows\n  .filter((row) => String(row.original_email || row.email || '').trim().length > 0)\n  .map((row) => ({\n    json: {\n      email: row.original_email || row.email,\n      full_name: row.full_name || '',\n      company: row.company || '',\n      inboxfound_status: row.inboxfound_status,\n      inboxfound_reason: row.inboxfound_reason || '',\n      mail_provider: row.mail_provider || '',\n      inboxfound_usd: row.inboxfound_usd,\n      verdict_category: row.verdict_category,\n      run_tag: row.run_tag,\n    },\n  }));"
+      },
+      "id": "8cda286b-019f-4f56-a4fb-02322ba2acbd",
+      "name": "Prepare verified Sheet updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6840,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure pipeline settings').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Configure pipeline settings').first().json.leadsTab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "insertInNewColumn"
+        }
+      },
+      "id": "a2e19c5f-e5a1-4a94-acc9-ecf0996561f9",
+      "name": "Update verified rows in Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        7100,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d03fa49e-12a3-410a-a4bf-4470bf73b85d",
+              "leftValue": "={{ $('Configure pipeline settings').first().json.createGmailDrafts === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cdde8905-eede-4cba-a4a9-27055cf91d4d",
+      "name": "Create Gmail drafts enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6840,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You write concise, human-sounding B2B introduction emails saved strictly as Gmail drafts for rep review. Return ONLY valid JSON with keys \"subject\" (max 8 words) and \"body\" (3 plain-text sentences, respectful, no placeholders, no spammy language)."
+            },
+            {
+              "role": "user",
+              "content": "={{ 'Write a brief B2B intro draft for ' + ($json.full_name || $json.first_name || 'this prospect') + ' at ' + ($json.company || $json.domain || 'their company') + '. Sender company: ' + $('Configure pipeline settings').first().json.senderCompany + '. Value proposition: ' + $('Configure pipeline settings').first().json.valueProp + '.' }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0.4,
+          "maxTokens": 220
+        }
+      },
+      "id": "845e2e8d-9a33-408e-a6ed-fe7be6db6579",
+      "name": "Draft personalized B2B intro with OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        7100,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiItems = $input.all().map((item) => item.json || {});\nconst leadItems = $('Create Gmail drafts enabled?').all().map((item) => item.json || {});\nconst settings = $('Configure pipeline settings').first().json;\n\nreturn aiItems.map((ai, idx) => {\n  const lead = leadItems[idx] || {};\n  const toEmail = String(lead.email || '').trim();\n  if (!toEmail || !toEmail.includes('@')) {\n    throw new Error('Cannot create Gmail draft without a verified recipient email.');\n  }\n\n  const rawContent = ai.message?.content ?? ai.content ?? ai.text ?? ai.output ?? ai;\n  let parsed = null;\n  if (rawContent && typeof rawContent === 'object' && ('subject' in rawContent || 'body' in rawContent)) {\n    parsed = rawContent;\n  } else if (typeof rawContent === 'string') {\n    const cleaned = rawContent.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n    try {\n      parsed = JSON.parse(cleaned);\n    } catch {\n      parsed = { body: cleaned };\n    }\n  }\n\n  const company = lead.company || lead.domain || 'your team';\n  const greetingName = lead.first_name || (lead.full_name ? lead.full_name.split(' ')[0] : 'there');\n  const subject = String(parsed?.subject || ('Quick note for ' + company)).trim().slice(0, 140);\n  const body = String(\n    parsed?.body ||\n      ('Hi ' + greetingName + ',\\n\\nI noticed your work at ' + company + ' and wanted to share how ' + (settings.senderCompany || 'our team') + ' helps with ' + (settings.valueProp || 'B2B lead data quality') + '. Open to a brief exchange next week?\\n\\nBest regards')\n  ).trim();\n\n  return {\n    json: {\n      to_email: toEmail,\n      subject,\n      body,\n      full_name: lead.full_name || '',\n      company,\n      verdict_category: lead.verdict_category || 'verified',\n    },\n  };\n});"
+      },
+      "id": "3db88fce-0050-4ec0-adde-a93d993f21b2",
+      "name": "Format Gmail draft payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7360,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "sendTo": "={{ $json.to_email }}"
+        }
+      },
+      "id": "4c0ef250-bfe2-4636-ada6-9c8c2a1c6385",
+      "name": "Save personalized Gmail draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        7620,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "012db664-6082-49e9-aad2-4ec7e9158cba",
+              "leftValue": "={{ Boolean($json.email && String($json.email).includes('@')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "44a645c6-a5c5-4a63-ae43-3942a815266b",
+      "name": "Has email for HubSpot suppression?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6840,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "status": "UNQUALIFIED",
+          "message": "={{ $json.hubspot_note }}"
+        },
+        "options": {}
+      },
+      "id": "5bc0c11a-8ce8-40e3-ab99-bb68fab391e6",
+      "name": "Flag invalid bounce in HubSpot",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        7100,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure pipeline settings').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Configure pipeline settings').first().json.suppressedTab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "f216d2f9-3475-4936-a3f1-aaf63a72d797",
+      "name": "Append suppressed invalids to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        6840,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8fd89156-9c77-4c6b-aced-8c24781212f3",
+              "leftValue": "={{ Boolean($json.email && String($json.email).includes('@')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ad3f3827-225b-4374-aac0-bbd5b4f5dcab",
+      "name": "Has email for HubSpot review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6840,
+        1160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "status": "IN_PROGRESS",
+          "message": "={{ $json.hubspot_note }}"
+        },
+        "options": {}
+      },
+      "id": "f6abf53e-99f4-466e-a92d-58da03761c07",
+      "name": "Queue unresolved catch-all in HubSpot",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        7100,
+        1160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure pipeline settings').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Configure pipeline settings').first().json.reviewTab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "bfd51289-22a4-4d31-aa78-f9f36a4f3edc",
+      "name": "Append $0 review queue to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        6840,
+        1340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nconst counts = { pending: 0, incomplete: 0, review: 0, retry: 0, check_input: 0 };\nfor (const row of rows) {\n  const st = String(row.inboxfound_status || 'retry');\n  if (st in counts) counts[st]++;\n  else counts.retry++;\n}\nconst runTag = rows[0]?.run_tag || $('Configure pipeline settings').first().json.runTag;\nreturn [{\n  json: {\n    retry_queue_total: rows.length,\n    counts,\n    run_tag: runTag,\n    guidance: 'Keep runTag \"' + runTag + '\" unchanged on your next run so InboxFound replays admitted jobs at $0.00.',\n  },\n}];"
+      },
+      "id": "7d47fc59-0ee5-4492-ad6d-77a8f40d44ae",
+      "name": "Log pending & retry jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6840,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nconst plan = $('Normalize, deduplicate & filter leads').first().json;\n\nlet foundCount = 0;\nlet catchAllRecoveredCount = 0;\nlet invalidCount = 0;\nlet unresolvedCatchAllCount = 0;\nlet retryCount = 0;\nlet totalSpendMicros = 0;\n\nfor (const row of rows) {\n  totalSpendMicros += Number.isSafeInteger(row.charged_micros) ? row.charged_micros : Math.round(Number(row.inboxfound_usd || 0) * 1e6);\n  if (row.verdict_category === 'verified') {\n    if (row.lane === 'find') foundCount++;\n    else catchAllRecoveredCount++;\n  } else if (row.verdict_category === 'invalid') {\n    invalidCount++;\n  } else if (row.verdict_category === 'unresolved_catch_all') {\n    unresolvedCatchAllCount++;\n  } else {\n    retryCount++;\n  }\n}\n\nconst verifiedTotal = foundCount + catchAllRecoveredCount;\nconst totalSpendUsd = totalSpendMicros / 1e6;\nconst costPerQualifiedLeadUsd = verifiedTotal > 0\n  ? Math.round(totalSpendMicros / verifiedTotal) / 1e6\n  : null;\n\nconst slackLines = [\n  ':white_check_mark: *InboxFound Daily Lead Qualification Digest* (`' + plan.run_tag + '`)',\n  '• *Qualified & Verified:* ' + verifiedTotal + ' (' + foundCount + ' emails found, ' + catchAllRecoveredCount + ' catch-alls recovered)',\n  '• *Invalid Bounces Prevented:* ' + invalidCount,\n  '• *$0 Unresolved Catch-Alls Queued:* ' + unresolvedCatchAllCount,\n  '• *Pending / Retry / Review:* ' + retryCount,\n  '• *Pre-Spend Hygiene Skipped:* ' + plan.hygiene_skipped_count + ' (dupes: ' + plan.skipped.duplicate + ', syntax: ' + plan.skipped.syntax_error + ', disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ')',\n  '• *Exact Batch Spend:* $' + totalSpendUsd.toFixed(4) + ' | *Cost / Qualified Lead:* ' + (costPerQualifiedLeadUsd !== null ? '$' + costPerQualifiedLeadUsd.toFixed(4) : 'N/A'),\n  '• *Remaining Eligible Backlog:* ' + plan.remaining_backlog,\n];\n\nreturn [{\n  json: {\n    run_tag: plan.run_tag,\n    batch_size: rows.length,\n    verified_total: verifiedTotal,\n    found_count: foundCount,\n    catch_all_recovered_count: catchAllRecoveredCount,\n    invalid_bounces_prevented: invalidCount,\n    unresolved_catch_all_count: unresolvedCatchAllCount,\n    retry_or_incomplete_count: retryCount,\n    hygiene_skipped_count: plan.hygiene_skipped_count,\n    hygiene_breakdown: plan.skipped,\n    remaining_backlog: plan.remaining_backlog,\n    total_spend_micros: totalSpendMicros,\n    total_spend_usd: totalSpendUsd,\n    cost_per_qualified_lead_usd: costPerQualifiedLeadUsd,\n    slack_text: slackLines.join('\\n'),\n  },\n}];"
+      },
+      "id": "4fec3fee-8ba0-493c-abc0-d7512d3f408b",
+      "name": "Build RevOps summary digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8040,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure pipeline settings').first().json.slackChannelId }}"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "4226d9b9-732e-405a-a48e-c49277ba72d3",
+      "name": "Post RevOps summary to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        8340,
+        320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "3669e5f7-fe51-48c9-aa28-2453718975b8",
+      "name": "Capture workflow errors",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        8040,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json || {};\nconst redact = (value) => String(value ?? '')\n  .replace(/Bearer\\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')\n  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[redacted-email]')\n  .slice(0, 400);\n\nconst workflowName = redact(payload.workflow?.name || 'InboxFound Lead Qualification Pipeline');\nconst executionId = redact(payload.execution?.id || 'unknown');\nconst lastNode = redact(payload.execution?.lastNodeExecuted || 'unknown');\nconst errMessage = redact(payload.execution?.error?.message || payload.message || 'Unhandled workflow error');\n\nconst slackErrorText = [\n  ':rotating_light: *Workflow Error Alert — ' + workflowName + '*',\n  '• Failed Node: `' + lastNode + '`',\n  '• Execution ID: `' + executionId + '`',\n  '• Error: ' + errMessage,\n  '• Safe Retry Tip: Keep your `runTag` unchanged when re-running so admitted InboxFound jobs replay at $0.00.',\n].join('\\n');\n\nreturn [{\n  json: {\n    workflow_name: workflowName,\n    execution_id: executionId,\n    failed_node: lastNode,\n    sanitized_error: errMessage,\n    slack_error_text: slackErrorText,\n  },\n}];"
+      },
+      "id": "738e306d-289e-4cea-a91d-19aadfb5854c",
+      "name": "Format workflow error alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8340,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "C0000000000"
+        },
+        "text": "={{ $json.slack_error_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": true
+        }
+      },
+      "id": "93fac9e7-3088-4426-a00c-06938ccad536",
+      "name": "Alert Slack on workflow error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        8640,
+        740
+      ]
+    }
+  ],
+  "connections": {
+    "Run on daily schedule": {
+      "main": [
+        [
+          {
+            "node": "Configure pipeline settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Configure pipeline settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure pipeline settings": {
+      "main": [
+        [
+          {
+            "node": "Run in live mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run in live mode?": {
+      "main": [
+        [
+          {
+            "node": "HubSpot enabled?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Sheets enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load dry-run synthetic leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot enabled?": {
+      "main": [
+        [
+          {
+            "node": "Fetch HubSpot leads to qualify",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip HubSpot source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch HubSpot leads to qualify": {
+      "main": [
+        [
+          {
+            "node": "Tag HubSpot leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag HubSpot leads": {
+      "main": [
+        [
+          {
+            "node": "Merge CRM & Sheet leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip HubSpot source": {
+      "main": [
+        [
+          {
+            "node": "Merge CRM & Sheet leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets enabled?": {
+      "main": [
+        [
+          {
+            "node": "Read Google Sheets leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip Google Sheets source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Google Sheets leads": {
+      "main": [
+        [
+          {
+            "node": "Tag Google Sheets leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Google Sheets leads": {
+      "main": [
+        [
+          {
+            "node": "Merge CRM & Sheet leads",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Skip Google Sheets source": {
+      "main": [
+        [
+          {
+            "node": "Merge CRM & Sheet leads",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge CRM & Sheet leads": {
+      "main": [
+        [
+          {
+            "node": "Normalize, deduplicate & filter leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load dry-run synthetic leads": {
+      "main": [
+        [
+          {
+            "node": "Normalize, deduplicate & filter leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize, deduplicate & filter leads": {
+      "main": [
+        [
+          {
+            "node": "Execute live InboxFound API?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute live InboxFound API?": {
+      "main": [
+        [
+          {
+            "node": "Check account balance and scopes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Simulate dry-run pipeline outcomes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check account balance and scopes": {
+      "main": [
+        [
+          {
+            "node": "Verify scopes, rates & budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify scopes, rates & budget": {
+      "main": [
+        [
+          {
+            "node": "Sufficient InboxFound balance?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sufficient InboxFound balance?": {
+      "main": [
+        [
+          {
+            "node": "Expand leads for key hashing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Slack on low balance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand leads for key hashing": {
+      "main": [
+        [
+          {
+            "node": "Hash deterministic retry keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash deterministic retry keys": {
+      "main": [
+        [
+          {
+            "node": "Build Find & Verify batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Find & Verify batches": {
+      "main": [
+        [
+          {
+            "node": "Has email find jobs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has email find jobs?": {
+      "main": [
+        [
+          {
+            "node": "Submit email find batch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip empty find batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit email find batch": {
+      "main": [
+        [
+          {
+            "node": "Record find batch response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record find batch response": {
+      "main": [
+        [
+          {
+            "node": "Has catch-all verify jobs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip empty find batch": {
+      "main": [
+        [
+          {
+            "node": "Has catch-all verify jobs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has catch-all verify jobs?": {
+      "main": [
+        [
+          {
+            "node": "Submit catch-all verify batch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Store admitted batch manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit catch-all verify batch": {
+      "main": [
+        [
+          {
+            "node": "Store admitted batch manifest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store admitted batch manifest": {
+      "main": [
+        [
+          {
+            "node": "Match jobs & check progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match jobs & check progress": {
+      "main": [
+        [
+          {
+            "node": "Still processing jobs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still processing jobs?": {
+      "main": [
+        [
+          {
+            "node": "Wait five seconds",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify 4-way verdicts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait five seconds": {
+      "main": [
+        [
+          {
+            "node": "Refresh InboxFound job batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh InboxFound job batch": {
+      "main": [
+        [
+          {
+            "node": "Match jobs & check progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify 4-way verdicts": {
+      "main": [
+        [
+          {
+            "node": "Route verdicts to CRM & Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build RevOps summary digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route verdicts to CRM & Sheets": {
+      "main": [
+        [
+          {
+            "node": "Promote verified contact in HubSpot",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare verified Sheet updates",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create Gmail drafts enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has email for HubSpot suppression?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append suppressed invalids to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has email for HubSpot review?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append $0 review queue to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log pending & retry jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare verified Sheet updates": {
+      "main": [
+        [
+          {
+            "node": "Update verified rows in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail drafts enabled?": {
+      "main": [
+        [
+          {
+            "node": "Draft personalized B2B intro with OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Draft personalized B2B intro with OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Format Gmail draft payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Gmail draft payload": {
+      "main": [
+        [
+          {
+            "node": "Save personalized Gmail draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has email for HubSpot suppression?": {
+      "main": [
+        [
+          {
+            "node": "Flag invalid bounce in HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Has email for HubSpot review?": {
+      "main": [
+        [
+          {
+            "node": "Queue unresolved catch-all in HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Build RevOps summary digest": {
+      "main": [
+        [
+          {
+            "node": "Post RevOps summary to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture workflow errors": {
+      "main": [
+        [
+          {
+            "node": "Format workflow error alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format workflow error alert": {
+      "main": [
+        [
+          {
+            "node": "Alert Slack on workflow error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}
