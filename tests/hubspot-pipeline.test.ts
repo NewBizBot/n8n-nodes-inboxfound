@@ -68,26 +68,14 @@ describe('Flagship HubSpot + Google Sheets + OpenAI + Gmail + Slack pipeline', (
       expect('credentials' in node, `Embedded credentials found on ${node.name}`).toBe(false);
     }
 
-    // Zero hardcoded secrets or non-RFC2606 real emails
+    // Zero hardcoded secrets, literal emails, or 10+ digit phone-like strings in static JSON
     expect(rawJson).not.toMatch(/\bak_[A-Za-z0-9]{12,}/);
     expect(rawJson).not.toMatch(/\bsk-[A-Za-z0-9]{12,}/);
     expect(rawJson).not.toMatch(/xox[baprs]-/i);
     expect(rawJson).not.toMatch(/\$4 free credit/i);
     expect(rawJson).not.toMatch(/up to 500 finds/i);
-
-    const emailsInJson = rawJson.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? [];
-    for (const addr of emailsInJson) {
-      const domain = addr.split('@')[1]!.toLowerCase();
-      const allowedSynthetic =
-        domain === 'example.com' ||
-        domain === 'example.org' ||
-        domain === 'example.net' ||
-        domain.endsWith('.example.com') ||
-        domain.endsWith('.example.org') ||
-        domain.endsWith('.example.net') ||
-        domain === 'mailinator.com';
-      expect(allowedSynthetic, `Unexpected email domain in template JSON: ${addr}`).toBe(true);
-    }
+    expect(rawJson.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? []).toEqual([]);
+    expect(rawJson.match(/\b\d{10,}\b/g) ?? []).toEqual([]);
 
     // Descriptive node naming (zero generic default names)
     const genericNameRe =
@@ -168,27 +156,36 @@ describe('Flagship HubSpot + Google Sheets + OpenAI + Gmail + Slack pipeline', (
     expect(setup.live).toBe(false);
     expect(setup.maxLeadsPerRun).toBe(25);
     expect(setup.createGmailDrafts).toBe(false);
+    expect(setup.slackChannelId).toBe('YOUR_SLACK_CHANNEL_ID');
   });
 
   it('passes n8n Creator Portal canvas geometry and sticky-note documentation checks', () => {
     const stickies = nodes.filter((n) => n.type === 'n8n-nodes-base.stickyNote');
     const functional = nodes.filter((n) => n.type !== 'n8n-nodes-base.stickyNote');
 
-    // 1 top-left master yellow guide (color: 4) + 5 phase sticky notes
-    expect(stickies).toHaveLength(6);
-    const master = stickies.find((s) => s.parameters.color === 4)!;
+    // Stickies appear first so they render cleanly behind functional nodes
+    const firstFuncIdx = nodes.findIndex((n) => n.type !== 'n8n-nodes-base.stickyNote');
+    const lastStickyIdx = nodes.map((n) => n.type).lastIndexOf('n8n-nodes-base.stickyNote');
+    expect(lastStickyIdx).toBeLessThan(firstFuncIdx);
+
+    // 1 top-left default-yellow main overview + 18 neutral (color: 7) tight section stickies
+    expect(stickies).toHaveLength(19);
+    const master = stickies.find((s) => s.parameters.color === undefined)!;
     expect(master).toBeDefined();
+    expect(master.name).toBe('Pipeline Overview & Setup Guide');
     expect(master.position[0]).toBeLessThan(0);
-    expect(master.parameters.width).toBeGreaterThanOrEqual(500);
-    expect(master.parameters.height).toBeGreaterThanOrEqual(440);
+    expect(master.parameters.width).toBeGreaterThanOrEqual(540);
+    expect(master.parameters.height).toBeGreaterThanOrEqual(880);
 
     const guide = String(master.parameters.content);
+    const guideWordCount = guide.split(/\s+/).filter(Boolean).length;
+    expect(guideWordCount).toBeGreaterThanOrEqual(100);
+    expect(guideWordCount).toBeLessThanOrEqual(300);
     for (const heading of [
-      '## How it works',
-      '## Systems connected',
-      '## Setup steps',
-      '## Safe dry-run test',
-      '## Customization',
+      '### How it works',
+      '### Setup steps',
+      '- [ ] ',
+      '### Customization',
     ]) {
       expect(guide).toContain(heading);
     }
@@ -197,7 +194,16 @@ describe('Flagship HubSpot + Google Sheets + OpenAI + Gmail + Slack pipeline', (
     expect(guide).toContain('$0.25');
     expect(guide).toContain('$0');
 
-    // Zero sticky-note-to-sticky-note overlaps
+    const sections = stickies.filter((s) => s !== master);
+    expect(sections).toHaveLength(18);
+    for (const section of sections) {
+      expect(section.parameters.color).toBe(7);
+      const words = String(section.parameters.content).split(/\s+/).filter(Boolean).length;
+      expect(words, `Section sticky "${section.name}" exceeds 50 words (${words})`).toBeLessThanOrEqual(50);
+    }
+
+    // Zero sticky-note-to-sticky-note overlaps (enforcing >= 48px minimum gap)
+    const MIN_STICKY_GAP = 48;
     for (let i = 0; i < stickies.length; i++) {
       for (let j = i + 1; j < stickies.length; j++) {
         const a = stickies[i]!;
@@ -210,8 +216,13 @@ describe('Flagship HubSpot + Google Sheets + OpenAI + Gmail + Slack pipeline', (
         const by1 = b.position[1];
         const bx2 = bx1 + b.parameters.width;
         const by2 = by1 + b.parameters.height;
-        const overlaps = ax1 < bx2 && ax2 > bx1 && ay1 < by2 && ay2 > by1;
-        expect(overlaps, `Sticky overlap between "${a.name}" and "${b.name}"`).toBe(false);
+        const tooClose = !(
+          ax2 + MIN_STICKY_GAP <= bx1 ||
+          bx2 + MIN_STICKY_GAP <= ax1 ||
+          ay2 + MIN_STICKY_GAP <= by1 ||
+          by2 + MIN_STICKY_GAP <= ay1
+        );
+        expect(tooClose, `Sticky overlap or tight gap between "${a.name}" and "${b.name}"`).toBe(false);
       }
     }
 
@@ -230,24 +241,28 @@ describe('Flagship HubSpot + Google Sheets + OpenAI + Gmail + Slack pipeline', (
       }
     }
 
-    // No functional node overlaps the master guide or sits inside a phase sticky's top text header
+    // Every functional node is framed inside exactly 1 section sticky below its header text
     const mx1 = master.position[0];
     const my1 = master.position[1];
     const mx2 = mx1 + master.parameters.width;
     const my2 = my1 + master.parameters.height;
-    const phases = stickies.filter((s) => s !== master);
     for (const node of functional) {
       const [nx, ny] = node.position;
-      const inMaster = nx >= mx1 - 100 && nx <= mx2 + 40 && ny >= my1 - 100 && ny <= my2 + 40;
+      const nw = 96;
+      const nh = node.type === 'n8n-nodes-base.switch' ? 128 : 96;
+      const inMaster = nx + nw + 48 > mx1 && nx < mx2 + 48 && ny + nh + 48 > my1 && ny < my2 + 48;
       expect(inMaster, `Node "${node.name}" overlaps master sticky note`).toBe(false);
-      const enclosing = phases.find(
+      const enclosing = sections.filter(
         (p) =>
-          nx >= p.position[0] + 60 &&
-          nx <= p.position[0] + p.parameters.width - 140 &&
-          ny >= p.position[1] + 180 &&
-          ny <= p.position[1] + p.parameters.height - 140,
+          nx >= p.position[0] + 48 &&
+          nx + nw <= p.position[0] + p.parameters.width - 48 &&
+          ny >= p.position[1] + 128 &&
+          ny + nh <= p.position[1] + p.parameters.height - 64,
       );
-      expect(enclosing, `Node "${node.name}" not cleanly framed below header in a phase sticky`).toBeDefined();
+      expect(
+        enclosing,
+        `Node "${node.name}" must be cleanly framed in exactly 1 section sticky`,
+      ).toHaveLength(1);
     }
   });
 

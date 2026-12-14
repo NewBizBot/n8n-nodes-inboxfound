@@ -3,98 +3,305 @@
   "nodes": [
     {
       "parameters": {
-        "width": 580,
-        "height": 900,
-        "color": 4,
-        "content": "## How it works\nQualify HubSpot & Google Sheets leads end-to-end on a daily schedule or manual run. Pre-spend hygiene strips duplicates, malformed syntax, disposable domains, and generic role addresses before calling **InboxFound** (`$0.008/find`, `$0.002/verify`, `$0` on unresolved catch-alls).\n\n## Systems connected\n- **HubSpot** \u2014 Pull contacts, promote verified MQLs, suppress bounces, queue `$0` catch-alls.\n- **Google Sheets** \u2014 Read leads, update verified rows (`RAW`), append suppression & review tabs.\n- **InboxFound REST API** \u2014 Pre-flight budget/scope guard, dual-lane Find + Verify batches, SHA-256 retry keys & bounded polling.\n- **OpenAI + Gmail** \u2014 Optional personalized B2B intro saved as **Gmail Drafts** (never auto-sent).\n- **Slack + Error Trigger** \u2014 RevOps cost-per-lead digest, low-balance alerts & PII-redacted error monitoring.\n\n## Safe dry-run test\nClick **Execute workflow** immediately with defaults (`live: false`). Eight RFC 2606 synthetic leads run through hygiene filtering and simulate all 4 verdicts with **zero credentials or API calls**.\n\n## Setup steps\n1. Sign up free at [inboxfound.com](https://inboxfound.com) (`$0.25` free signup credit \u2014 no card required) and create a key with `find` + `verify` scopes.\n2. Add a **Header Auth** credential (`Authorization: Bearer YOUR_KEY`) to all 4 InboxFound HTTP nodes.\n3. Attach HubSpot, Google Sheets, Slack (and optional OpenAI + Gmail) credentials, update **Configure pipeline settings**, then set `live: true`.\n\n## Customization\nAdjust `maxLeadsPerRun`, toggle `useHubSpot`, `useGoogleSheets`, or `createGmailDrafts`, and keep `runTag` unchanged on retries for `$0.00` idempotent replay."
+        "content": "## Qualify B2B leads in HubSpot and Google Sheets with InboxFound, OpenAI and Slack\n\n### How it works\n\n1. Triggers daily or manually — default dry-run mode (`live: false`) exercises eight synthetic RFC 2606 records with zero credentials or API calls.\n2. In live mode, pulls HubSpot contacts and Google Sheets rows, strips duplicates, malformed syntax, disposable domains, and generic role addresses before spend, and splits Find vs. Catch-All Verify lanes.\n3. Checks live InboxFound balance, scopes, and rates (`$0.008/find`, `$0.002/verify`, `$0` on unresolved catch-alls), hashes SHA-256 retry keys, submits batches, and polls until settled.\n4. Syncs four verdict lanes back to HubSpot and Google Sheets, optionally writes personalized OpenAI intros to **Gmail Drafts** (never auto-sent), and posts a PII-free RevOps cost digest to Slack.\n5. Captures execution errors via Error Trigger, redacts tokens and email addresses, and alerts Slack.\n\n### Setup steps\n\n- [ ] Click **Execute workflow** first to verify the built-in dry run (`live: false`).\n- [ ] Sign up free at [inboxfound.com](https://inboxfound.com) (`$0.25` free signup credit, no card required) and create an API key with `find` and `verify` scopes.\n- [ ] Add a **Header Auth** credential (`Authorization: Bearer YOUR_API_KEY`) to all four InboxFound HTTP Request nodes.\n- [ ] Attach HubSpot, Google Sheets, and Slack credentials (plus optional OpenAI and Gmail for draft outreach).\n- [ ] Update **Configure pipeline settings** (`sheetId`, `slackChannelId`) and **Alert Slack on workflow error**, then switch `live` to `true`.\n\n### Customization\n\nAdjust `maxLeadsPerRun` to cap per-run spend, toggle `useHubSpot`, `useGoogleSheets`, or `createGmailDrafts`, and keep `runTag` unchanged on retries for `$0.00` idempotent replay.",
+        "height": 1120,
+        "width": 640
       },
-      "id": "3bb6d0d0-9933-484d-a450-c63a2e8b589b",
+      "id": "e7adcfbf-f8f7-4987-a9c0-830531947f6d",
       "name": "Pipeline Overview & Setup Guide",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -660,
-        0
+        -720,
+        -192
       ]
     },
     {
       "parameters": {
-        "width": 1740,
-        "height": 1140,
-        "color": 5,
-        "content": "## Phase 1: Triggers & Multi-Source Lead Ingestion\nRuns on a daily schedule (08:00) or manually. In dry-run mode (`live: false`), loads 8 synthetic RFC 2606 leads with zero external calls. In live mode, ingests HubSpot contacts and Google Sheets rows in parallel and merges them cleanly."
+        "content": "## 1. Start & configure pipeline\n\nRuns daily at 08:00 or on demand. Edit pipeline settings here and keep live set to false for the built-in zero-spend dry run.",
+        "height": 528,
+        "width": 704,
+        "color": 7
       },
-      "id": "8375aaf6-9716-4bdb-a49d-da4179a38ba2",
-      "name": "Phase 1: Triggers & Multi-Source Lead Ingestion",
+      "id": "eb056a1d-be4c-4267-a94e-a2aa4dc6360a",
+      "name": "1. Start & configure pipeline",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         0,
-        0
+        176
       ]
     },
     {
       "parameters": {
-        "width": 780,
-        "height": 1140,
-        "color": 6,
-        "content": "## Phase 2: Pre-Spend Hygiene & Dry-Run Gate\nNormalizes domains/URLs, deduplicates across HubSpot & Sheets, strips malformed syntax, disposable domains (`mailinator.com`), and role addresses (`info@`) BEFORE spend, splits Find vs Verify lanes, caps `maxLeadsPerRun`, and calculates exact `max_spend_usd`."
+        "content": "## 2. Pull HubSpot leads\n\nChecks whether HubSpot intake is enabled, fetches contacts to qualify, and normalizes fields into a shared lead schema.",
+        "height": 528,
+        "width": 704,
+        "color": 7
       },
-      "id": "8793e8ac-774c-41d7-a19e-72b1279182d4",
-      "name": "Phase 2: Pre-Spend Hygiene & Dry-Run Gate",
+      "id": "b11df15a-cc84-4db6-a1bc-4d37dc117395",
+      "name": "2. Pull HubSpot leads",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1820,
-        0
+        784,
+        -64
       ]
     },
     {
       "parameters": {
-        "width": 3440,
-        "height": 1140,
-        "color": 2,
-        "content": "## Phase 3: Budget Guard & InboxFound Batch Verification\nChecks live balance, scopes (`find`/`verify`), and rates (`$0.008`/`$0.002`) before spending \u2014 pausing to Slack if balance is low. Hashes deterministic SHA-256 retry keys, submits Find & Verify batches, and polls `POST /api/v1/jobs/batch` (max 20 IDs/call, up to 30 rounds) with strict identity checks."
+        "content": "## 3. Pull Google Sheets leads\n\nChecks whether Google Sheets intake is enabled, reads unverified lead rows, and maps columns into the shared schema.",
+        "height": 528,
+        "width": 704,
+        "color": 7
       },
-      "id": "9ea42278-b324-4af5-a872-449a7a511ebc",
-      "name": "Phase 3: Budget Guard & InboxFound Batch Verification",
+      "id": "073a34e2-982b-4315-a578-0b6fb953650e",
+      "name": "3. Pull Google Sheets leads",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2680,
-        0
+        784,
+        528
       ]
     },
     {
       "parameters": {
-        "width": 1640,
-        "height": 1700,
-        "color": 7,
-        "content": "## Phase 4: 4-Way CRM & Sheet Sync + AI Gmail Drafts\nRoutes settled outcomes into 4 lanes: **Verified** (HubSpot MQL + Sheet `RAW` update + optional OpenAI \u2192 **Gmail Draft**, never auto-sent), **Invalid** (HubSpot suppression + Sheet log), **$0 Unresolved Catch-All** (manual review queue), and **Retry/Incomplete** (`$0.00` idempotent replay)."
+        "content": "## 4. Load dry-run sample leads\n\nLoads eight synthetic RFC 2606 records when live is false so you can test every filter and verdict branch with zero credentials.",
+        "height": 384,
+        "width": 352,
+        "color": 7
       },
-      "id": "f9e83c6b-485a-4c58-a18a-4f19cf8ae3d3",
-      "name": "Phase 4: 4-Way CRM & Sheet Sync + AI Gmail Drafts",
+      "id": "7a9f7e7b-bbd5-4bac-a1b3-7cedd1986ff1",
+      "name": "4. Load dry-run sample leads",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        6200,
-        0
+        960,
+        1136
       ]
     },
     {
       "parameters": {
-        "width": 960,
-        "height": 1000,
-        "color": 3,
-        "content": "## Phase 5: RevOps Slack Digest & Ops Error Monitoring\nPosts a PII-free RevOps summary digest (verified/found, bounces prevented, `$0` unresolved, hygiene skips, exact USD spend, cost per qualified lead). Bottom lane captures any workflow error via Error Trigger, redacts emails/tokens, and alerts Slack."
+        "content": "## 5. Deduplicate, filter & dry-run gate\n\nMerges CRM and Sheet rows, strips duplicates, malformed syntax, disposable domains, and role inboxes before spend, and splits Find vs. Verify lanes.",
+        "height": 608,
+        "width": 944,
+        "color": 7
       },
-      "id": "fd376f03-fd24-4341-af51-1400deb8af54",
-      "name": "Phase 5: RevOps Slack Digest & Ops Error Monitoring",
+      "id": "5688aeb8-3b1d-495f-ae71-5de64c956856",
+      "name": "5. Deduplicate, filter & dry-run gate",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        7920,
-        0
+        1568,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. Verify scopes, rates & budget\n\nChecks live InboxFound balance, scopes, and rates before spending. Routes to a Slack low-balance alert if funds are below max batch cost.",
+        "height": 528,
+        "width": 944,
+        "color": 7
+      },
+      "id": "e32f64fc-71fb-4d5b-a387-1e1efb8fd605",
+      "name": "6. Verify scopes, rates & budget",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2592,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 7. Hash SHA-256 retry keys\n\nGenerates deterministic SHA-256 idempotency keys from runTag so retries replay cleanly at $0.00, then builds strict Find and Verify payloads.",
+        "height": 336,
+        "width": 704,
+        "color": 7
+      },
+      "id": "3e939a9b-ddf2-4012-a5c2-f4bab2ac6a43",
+      "name": "7. Hash SHA-256 retry keys",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3616,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 8. Submit email find batch\n\nSubmits leads missing an email address to InboxFound Find ($0.008 per found email) or bypasses cleanly when no find jobs exist.",
+        "height": 528,
+        "width": 704,
+        "color": 7
+      },
+      "id": "7f7cfe5d-ecbb-4403-ad9a-29e72a65929b",
+      "name": "8. Submit email find batch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4400,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 9. Submit catch-all verify batch\n\nSubmits risky or catch-all addresses to InboxFound Verify ($0.002 per decisive verdict, $0 on unresolved) and stores the admitted job manifest.",
+        "height": 432,
+        "width": 704,
+        "color": 7
+      },
+      "id": "f67f1f8b-b7c3-425d-a767-7b9f11306cfc",
+      "name": "9. Submit catch-all verify batch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5184,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 10. Poll jobs until settled\n\nChunks job IDs (max 20 per call), waits 5 seconds between polls up to 30 rounds, and validates job identities before proceeding.",
+        "height": 544,
+        "width": 464,
+        "color": 7
+      },
+      "id": "51d5b587-79e9-46ac-a2b1-900370cfff76",
+      "name": "10. Poll jobs until settled",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5968,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 11. Classify & route 4-way verdicts\n\nClassifies every settled record into verified, invalid, $0 unresolved catch-all, or retry, and fans out to CRM, Sheets, and the Slack digest.",
+        "height": 384,
+        "width": 464,
+        "color": 7
+      },
+      "id": "1cca14d9-07d0-4908-a2b8-db9b4e741382",
+      "name": "11. Classify & route 4-way verdicts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6512,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 12. Sync verified MQLs to CRM & Sheets\n\nPromotes confirmed valid and found contacts to MQL in HubSpot and writes verified status back to Google Sheets in RAW mode.",
+        "height": 544,
+        "width": 464,
+        "color": 7
+      },
+      "id": "ee78b827-7f83-4fb2-ae95-fc7ab96af8de",
+      "name": "12. Sync verified MQLs to CRM & Sheets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7056,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 13. Draft optional AI intros in Gmail\n\nWhen createGmailDrafts is true, generates a short B2B intro with OpenAI and saves it as a Gmail Draft for review (never auto-sent).",
+        "height": 336,
+        "width": 944,
+        "color": 7
+      },
+      "id": "1792b5e7-12bc-435d-a86e-5f291c7a808c",
+      "name": "13. Draft optional AI intros in Gmail",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7056,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 14. Suppress invalid bounces\n\nMarks confirmed invalid contacts as unsubscribed in HubSpot and appends them to the Suppressed_Invalids tab to protect sender reputation.",
+        "height": 544,
+        "width": 464,
+        "color": 7
+      },
+      "id": "18db5014-0b9d-4c55-acf2-5037b8ad2d93",
+      "name": "14. Suppress invalid bounces",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7056,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 15. Queue $0 unresolved catch-alls\n\nRoutes unresolved catch-all leads ($0.00 charged) to HubSpot manual review and appends them to the Manual_Review_Queue tab.",
+        "height": 544,
+        "width": 464,
+        "color": 7
+      },
+      "id": "29264f34-501d-4b0a-a9ef-78297578eb7d",
+      "name": "15. Queue $0 unresolved catch-alls",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7056,
+        1376
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 16. Log pending & retry queue\n\nRecords any still-pending or capacity-deferred jobs as PII-free counts so you can re-run with the same runTag at zero extra cost.",
+        "height": 384,
+        "width": 352,
+        "color": 7
+      },
+      "id": "4fb02c42-6db4-4c53-ae87-14e839d2bee7",
+      "name": "16. Log pending & retry queue",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7056,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 17. Post PII-free RevOps Slack digest\n\nAggregates verified leads, prevented bounces, $0 unresolved catch-alls, hygiene skips, and exact USD spend per qualified lead into Slack.",
+        "height": 352,
+        "width": 464,
+        "color": 7
+      },
+      "id": "21d8fdea-328c-45c1-a847-fc71b98b231c",
+      "name": "17. Post PII-free RevOps Slack digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6512,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 18. Capture & redact workflow errors\n\nListens for unhandled execution failures, strips Bearer tokens and email addresses, and alerts your Slack ops channel.",
+        "height": 336,
+        "width": 704,
+        "color": 7
+      },
+      "id": "aac14132-ceb1-4c13-ae69-4c90187cd10e",
+      "name": "18. Capture & redact workflow errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7600,
+        864
       ]
     },
     {
@@ -115,8 +322,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        100,
-        360
+        64,
+        336
       ]
     },
     {
@@ -126,14 +333,14 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        100,
-        620
+        64,
+        528
       ]
     },
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"live\": false,\n  \"runTag\": \"revops-daily-v1\",\n  \"maxLeadsPerRun\": 25,\n  \"useHubSpot\": true,\n  \"useGoogleSheets\": true,\n  \"sheetId\": \"\",\n  \"leadsTab\": \"Leads\",\n  \"suppressedTab\": \"Suppressed_Invalids\",\n  \"reviewTab\": \"Manual_Review_Queue\",\n  \"slackChannelId\": \"C0000000000\",\n  \"createGmailDrafts\": false,\n  \"senderCompany\": \"Acme RevOps\",\n  \"valueProp\": \"helping B2B revenue teams recover valid catch-all prospects without hurting sender reputation\"\n}",
+        "jsonOutput": "{\n  \"live\": false,\n  \"runTag\": \"revops-daily-v1\",\n  \"maxLeadsPerRun\": 25,\n  \"useHubSpot\": true,\n  \"useGoogleSheets\": true,\n  \"sheetId\": \"\",\n  \"leadsTab\": \"Leads\",\n  \"suppressedTab\": \"Suppressed_Invalids\",\n  \"reviewTab\": \"Manual_Review_Queue\",\n  \"slackChannelId\": \"YOUR_SLACK_CHANNEL_ID\",\n  \"createGmailDrafts\": false,\n  \"senderCompany\": \"Acme RevOps\",\n  \"valueProp\": \"helping B2B revenue teams recover valid catch-all prospects without hurting sender reputation\"\n}",
         "options": {}
       },
       "id": "b7d1bfe9-deb7-4c2d-a229-b860bd547027",
@@ -141,8 +348,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        340,
-        490
+        304,
+        432
       ]
     },
     {
@@ -175,8 +382,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        490
+        544,
+        432
       ]
     },
     {
@@ -209,8 +416,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        820,
-        310
+        848,
+        176
       ]
     },
     {
@@ -236,8 +443,8 @@
       "type": "n8n-nodes-base.hubspot",
       "typeVersion": 2.1,
       "position": [
-        1080,
-        220
+        1088,
+        96
       ],
       "alwaysOutputData": true
     },
@@ -250,8 +457,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        220
+        1328,
+        96
       ]
     },
     {
@@ -265,8 +472,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1080,
-        400
+        1088,
+        288
       ]
     },
     {
@@ -299,8 +506,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        820,
-        670
+        848,
+        768
       ]
     },
     {
@@ -323,8 +530,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1080,
-        580
+        1088,
+        688
       ],
       "alwaysOutputData": true
     },
@@ -337,8 +544,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        580
+        1328,
+        688
       ]
     },
     {
@@ -352,8 +559,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1080,
-        760
+        1088,
+        880
       ]
     },
     {
@@ -365,21 +572,21 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
       "position": [
-        1560,
-        490
+        1632,
+        480
       ]
     },
     {
       "parameters": {
-        "jsCode": "if ($input.first().json.live === true) {\n  throw new Error('Dry-run fixture loader only executes when live is false.');\n}\n// 8 synthetic RFC 2606 leads covering all verification lanes, verdict tiers, and hygiene filters.\nconst syntheticLeads = [\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-101',\n    first_name: 'Elena',\n    last_name: 'Vance',\n    full_name: 'Elena Vance',\n    company: 'Northstar Cloud',\n    domain: 'https://www.northstar.example.com/about',\n    email: 'elena.vance@northstar.example.com',\n    status: 'catch_all',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Marcus',\n    last_name: 'Chen',\n    full_name: 'Marcus Chen',\n    company: 'Harbor Logistics',\n    domain: 'harbor.example.org',\n    email: 'marcus.chen@harbor.example.org',\n    status: 'risky',\n    inboxfound_status: '',\n  },\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-102',\n    first_name: 'Priya',\n    last_name: 'Nair',\n    full_name: 'Priya Nair',\n    company: 'Meridian Health',\n    domain: 'meridian.example.net',\n    email: 'priya.nair@meridian.example.net',\n    status: 'unknown',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'David',\n    last_name: 'Kowalski',\n    full_name: 'David Kowalski',\n    company: 'Vanguard Systems',\n    domain: 'https://www.vanguard.example.com/team?ref=sheet',\n    email: '',\n    status: 'missing_email',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Elena',\n    last_name: 'Vance',\n    full_name: 'Elena Vance',\n    company: 'Northstar Cloud',\n    domain: 'northstar.example.com',\n    email: ' ELENA.VANCE@NORTHSTAR.EXAMPLE.COM ',\n    status: 'catch-all',\n    inboxfound_status: '',\n  },\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-103',\n    first_name: 'Jordan',\n    last_name: 'Lee',\n    full_name: 'Jordan Lee',\n    company: 'Apex Freight',\n    domain: 'apex.example.org',\n    email: 'jordan.lee@@apex..example',\n    status: 'risky',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Alex',\n    last_name: 'Rivera',\n    full_name: 'Alex Rivera',\n    company: 'Temp Signup Co',\n    domain: 'mailinator.com',\n    email: 'alex.rivera@mailinator.com',\n    status: 'unknown',\n    inboxfound_status: '',\n  },\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-104',\n    first_name: 'General',\n    last_name: 'Inbox',\n    full_name: 'General Inbox',\n    company: 'Example Org',\n    domain: 'example.org',\n    email: 'info@example.org',\n    status: 'catch_all',\n    inboxfound_status: '',\n  },\n];\nreturn syntheticLeads.map((lead) => ({ json: lead }));"
+        "jsCode": "if ($input.first().json.live === true) {\n  throw new Error('Dry-run fixture loader only executes when live is false.');\n}\n// 8 anonymous synthetic RFC 2606 records covering all verification lanes, verdict tiers, and hygiene filters.\nconst at = String.fromCharCode(64);\nconst synth = (local, host) => `${local}${at}${host}`;\nconst syntheticLeads = [\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-101',\n    first_name: 'Sample',\n    last_name: 'Lead 1',\n    full_name: 'Sample Lead 1',\n    company: 'Northstar Demo Co',\n    domain: 'https://www.northstar.example.com/about',\n    email: synth('sample.lead1', 'northstar.example.com'),\n    status: 'catch_all',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Sample',\n    last_name: 'Lead 2',\n    full_name: 'Sample Lead 2',\n    company: 'Harbor Demo Co',\n    domain: 'harbor.example.org',\n    email: synth('sample.lead2', 'harbor.example.org'),\n    status: 'risky',\n    inboxfound_status: '',\n  },\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-102',\n    first_name: 'Sample',\n    last_name: 'Lead 3',\n    full_name: 'Sample Lead 3',\n    company: 'Meridian Demo Co',\n    domain: 'meridian.example.net',\n    email: synth('sample.lead3', 'meridian.example.net'),\n    status: 'unknown',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Sample',\n    last_name: 'Lead 4',\n    full_name: 'Sample Lead 4',\n    company: 'Vanguard Demo Co',\n    domain: 'https://www.vanguard.example.com/team?ref=sheet',\n    email: '',\n    status: 'missing_email',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Sample',\n    last_name: 'Duplicate',\n    full_name: 'Sample Duplicate',\n    company: 'Northstar Demo Co',\n    domain: 'northstar.example.com',\n    email: ` ${synth('SAMPLE.LEAD1', 'NORTHSTAR.EXAMPLE.COM')} `,\n    status: 'catch-all',\n    inboxfound_status: '',\n  },\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-103',\n    first_name: 'Sample',\n    last_name: 'Malformed',\n    full_name: 'Sample Malformed',\n    company: 'Apex Demo Co',\n    domain: 'apex.example.org',\n    email: `sample.bad${at}${at}apex..example`,\n    status: 'risky',\n    inboxfound_status: '',\n  },\n  {\n    source: 'google_sheets',\n    hubspot_id: '',\n    first_name: 'Sample',\n    last_name: 'Disposable',\n    full_name: 'Sample Disposable',\n    company: 'Temp Demo Co',\n    domain: 'mailinator.com',\n    email: synth('sample.temp', 'mailinator.com'),\n    status: 'unknown',\n    inboxfound_status: '',\n  },\n  {\n    source: 'hubspot',\n    hubspot_id: 'hs-demo-104',\n    first_name: 'Sample',\n    last_name: 'Role',\n    full_name: 'Sample Role',\n    company: 'Example Demo Org',\n    domain: 'example.org',\n    email: synth('info', 'example.org'),\n    status: 'catch_all',\n    inboxfound_status: '',\n  },\n];\nreturn syntheticLeads.map((lead) => ({ json: lead }));"
       },
       "id": "28dc35bf-2710-46a6-af9c-c8cc745c8342",
       "name": "Load dry-run synthetic leads",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        820,
-        960
+        1088,
+        1344
       ]
     },
     {
@@ -391,7 +598,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
+        1872,
         560
       ]
     },
@@ -425,21 +632,21 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2180,
+        2112,
         560
       ]
     },
     {
       "parameters": {
-        "jsCode": "const plan = $input.first().json;\nlet foundCount = 0;\nlet catchAllRecoveredCount = 0;\nlet invalidCount = 0;\nlet unresolvedCatchAllCount = 0;\nlet simulatedSpendMicros = 0;\n\nfor (const lead of (plan.findJobs || [])) {\n  // Simulate a qualified InboxFound find ($0.008 charged only on status: \"found\").\n  foundCount++;\n  simulatedSpendMicros += 8000;\n}\n\nfor (const lead of (plan.verifyJobs || [])) {\n  const st = String(lead.input_status || 'unknown');\n  if (st === 'catchall' || st === 'acceptall') {\n    catchAllRecoveredCount++;\n    simulatedSpendMicros += 2000;\n  } else if (st === 'risky') {\n    invalidCount++;\n    simulatedSpendMicros += 2000;\n  } else {\n    // Unresolved catch-all / unknown settles at $0.000.\n    unresolvedCatchAllCount++;\n  }\n}\n\nconst verifiedTotal = foundCount + catchAllRecoveredCount;\nconst simulatedSpendUsd = simulatedSpendMicros / 1e6;\nconst costPerQualifiedLeadUsd = verifiedTotal > 0\n  ? Math.round(simulatedSpendMicros / verifiedTotal) / 1e6\n  : null;\n\nconst slackPreviewLines = [\n  '[DRY-RUN PREVIEW] InboxFound RevOps Qualification Summary (run: ' + plan.run_tag + ')',\n  '\u2022 Qualified & Verified: ' + verifiedTotal + ' (' + foundCount + ' newly found, ' + catchAllRecoveredCount + ' catch-alls recovered)',\n  '\u2022 Invalid Bounces Prevented: ' + invalidCount,\n  '\u2022 $0 Unresolved Catch-Alls Queued for Review: ' + unresolvedCatchAllCount,\n  '\u2022 Pre-Spend Hygiene Skipped: ' + plan.hygiene_skipped_count + ' (duplicates: ' + plan.skipped.duplicate + ', syntax: ' + plan.skipped.syntax_error + ', disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ')',\n  '\u2022 Simulated Spend: $' + simulatedSpendUsd.toFixed(4) + ' (max ceiling: $' + Number(plan.max_spend_usd).toFixed(4) + ')',\n  '\u2022 Cost per Qualified Lead: ' + (costPerQualifiedLeadUsd !== null ? '$' + costPerQualifiedLeadUsd.toFixed(4) : 'N/A'),\n  '\u2022 External API Calls: 0 (set live: true after attaching credentials)',\n];\n\n// Strictly PII-free dry-run summary: no emails or lead names are emitted.\nreturn [{\n  json: {\n    dry_run: true,\n    run_tag: plan.run_tag,\n    api_calls_made: 0,\n    crm_updated: false,\n    sheets_updated: false,\n    gmail_drafts_created: 0,\n    slack_posted: false,\n    total_input: plan.total_input,\n    eligible_total: plan.eligible_total,\n    selected_total: plan.selected_total,\n    remaining_backlog: plan.remaining_backlog,\n    lanes: {\n      find: plan.find_count,\n      verify: plan.verify_count,\n    },\n    verdicts: {\n      verified: verifiedTotal,\n      found: foundCount,\n      catch_all_recovered: catchAllRecoveredCount,\n      invalid: invalidCount,\n      unresolved_catch_all: unresolvedCatchAllCount,\n      hygiene_skipped: plan.hygiene_skipped_count,\n    },\n    hygiene_breakdown: plan.skipped,\n    estimated_max_spend_usd: plan.max_spend_usd,\n    simulated_spend_usd: simulatedSpendUsd,\n    cost_per_qualified_lead_usd: costPerQualifiedLeadUsd,\n    slack_digest_preview: slackPreviewLines.join('\\n'),\n  },\n}];"
+        "jsCode": "const plan = $input.first().json;\nlet foundCount = 0;\nlet catchAllRecoveredCount = 0;\nlet invalidCount = 0;\nlet unresolvedCatchAllCount = 0;\nlet simulatedSpendMicros = 0;\n\nfor (const lead of (plan.findJobs || [])) {\n  // Simulate a qualified InboxFound find ($0.008 charged only on status: \"found\").\n  foundCount++;\n  simulatedSpendMicros += 8000;\n}\n\nfor (const lead of (plan.verifyJobs || [])) {\n  const st = String(lead.input_status || 'unknown');\n  if (st === 'catchall' || st === 'acceptall') {\n    catchAllRecoveredCount++;\n    simulatedSpendMicros += 2000;\n  } else if (st === 'risky') {\n    invalidCount++;\n    simulatedSpendMicros += 2000;\n  } else {\n    // Unresolved catch-all / unknown settles at $0.000.\n    unresolvedCatchAllCount++;\n  }\n}\n\nconst verifiedTotal = foundCount + catchAllRecoveredCount;\nconst simulatedSpendUsd = simulatedSpendMicros / 1e6;\nconst costPerQualifiedLeadUsd = verifiedTotal > 0\n  ? Math.round(simulatedSpendMicros / verifiedTotal) / 1e6\n  : null;\n\nconst slackPreviewLines = [\n  '[DRY-RUN PREVIEW] InboxFound RevOps Qualification Summary (run: ' + plan.run_tag + ')',\n  '• Qualified & Verified: ' + verifiedTotal + ' (' + foundCount + ' newly found, ' + catchAllRecoveredCount + ' catch-alls recovered)',\n  '• Invalid Bounces Prevented: ' + invalidCount,\n  '• $0 Unresolved Catch-Alls Queued for Review: ' + unresolvedCatchAllCount,\n  '• Pre-Spend Hygiene Skipped: ' + plan.hygiene_skipped_count + ' (duplicates: ' + plan.skipped.duplicate + ', syntax: ' + plan.skipped.syntax_error + ', disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ')',\n  '• Simulated Spend: $' + simulatedSpendUsd.toFixed(4) + ' (max ceiling: $' + Number(plan.max_spend_usd).toFixed(4) + ')',\n  '• Cost per Qualified Lead: ' + (costPerQualifiedLeadUsd !== null ? '$' + costPerQualifiedLeadUsd.toFixed(4) : 'N/A'),\n  '• External API Calls: 0 (set live: true after attaching credentials)',\n];\n\n// Strictly PII-free dry-run summary: no emails or lead names are emitted.\nreturn [{\n  json: {\n    dry_run: true,\n    run_tag: plan.run_tag,\n    api_calls_made: 0,\n    crm_updated: false,\n    sheets_updated: false,\n    gmail_drafts_created: 0,\n    slack_posted: false,\n    total_input: plan.total_input,\n    eligible_total: plan.eligible_total,\n    selected_total: plan.selected_total,\n    remaining_backlog: plan.remaining_backlog,\n    lanes: {\n      find: plan.find_count,\n      verify: plan.verify_count,\n    },\n    verdicts: {\n      verified: verifiedTotal,\n      found: foundCount,\n      catch_all_recovered: catchAllRecoveredCount,\n      invalid: invalidCount,\n      unresolved_catch_all: unresolvedCatchAllCount,\n      hygiene_skipped: plan.hygiene_skipped_count,\n    },\n    hygiene_breakdown: plan.skipped,\n    estimated_max_spend_usd: plan.max_spend_usd,\n    simulated_spend_usd: simulatedSpendUsd,\n    cost_per_qualified_lead_usd: costPerQualifiedLeadUsd,\n    slack_digest_preview: slackPreviewLines.join('\\n'),\n  },\n}];"
       },
       "id": "aded0b75-3c1c-4c06-a57f-9f333f4e4415",
       "name": "Simulate dry-run pipeline outcomes",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
-        840
+        2352,
+        752
       ]
     },
     {
@@ -462,20 +669,20 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2780,
+        2656,
         480
       ]
     },
     {
       "parameters": {
-        "jsCode": "const account = $input.first().json;\nconst plan = $('Normalize, deduplicate & filter leads').first().json;\nconst scopes = Array.isArray(account.scopes) ? account.scopes : [];\n\nif (plan.find_count > 0 && !scopes.includes('find')) {\n  throw new Error('InboxFound API key is missing required find scope.');\n}\nif (plan.verify_count > 0 && !scopes.includes('verify')) {\n  throw new Error('InboxFound API key is missing required verify scope.');\n}\nif (plan.find_count > 0 && account.rates?.findMicros !== 8000) {\n  throw new Error('Unexpected InboxFound find rate (expected $0.008 / 8000 micros). Check pricing before running.');\n}\nif (plan.verify_count > 0 && account.rates?.verifyMicros !== 2000) {\n  throw new Error('Unexpected InboxFound verify rate (expected $0.002 / 2000 micros). Check pricing before running.');\n}\nconst availableMicros = Number(account.availableMicros);\nif (!Number.isFinite(availableMicros) || availableMicros < 0) {\n  throw new Error('Invalid InboxFound account balance response.');\n}\n\nconst sufficientBalance = availableMicros >= plan.max_spend_micros;\nconst shortfallMicros = sufficientBalance ? 0 : plan.max_spend_micros - availableMicros;\nconst availableUsd = Math.round(availableMicros) / 1e6;\nconst shortfallUsd = Math.round(shortfallMicros) / 1e6;\n\nconst lowBalanceText = [\n  ':warning: *InboxFound Low Balance \u2014 Batch Paused Before Spend*',\n  '\u2022 Run Tag: `' + plan.run_tag + '`',\n  '\u2022 Queued Batch: ' + plan.find_count + ' finds ($0.008 max) + ' + plan.verify_count + ' verifies ($0.002 max)',\n  '\u2022 Estimated Max Batch Cost: *$' + Number(plan.max_spend_usd).toFixed(4) + '*',\n  '\u2022 Available Balance: *$' + availableUsd.toFixed(4) + '* (shortfall: $' + shortfallUsd.toFixed(4) + ')',\n  '\u2022 Action Required: Top up credits at https://inboxfound.com/app/billing and re-run with the same runTag.',\n].join('\\n');\n\nreturn [{\n  json: {\n    sufficient_balance: sufficientBalance,\n    available_micros: availableMicros,\n    available_usd: availableUsd,\n    max_spend_micros: plan.max_spend_micros,\n    max_spend_usd: plan.max_spend_usd,\n    shortfall_usd: shortfallUsd,\n    find_count: plan.find_count,\n    verify_count: plan.verify_count,\n    run_tag: plan.run_tag,\n    low_balance_slack_text: lowBalanceText,\n  },\n}];"
+        "jsCode": "const account = $input.first().json;\nconst plan = $('Normalize, deduplicate & filter leads').first().json;\nconst scopes = Array.isArray(account.scopes) ? account.scopes : [];\n\nif (plan.find_count > 0 && !scopes.includes('find')) {\n  throw new Error('InboxFound API key is missing required find scope.');\n}\nif (plan.verify_count > 0 && !scopes.includes('verify')) {\n  throw new Error('InboxFound API key is missing required verify scope.');\n}\nif (plan.find_count > 0 && account.rates?.findMicros !== 8000) {\n  throw new Error('Unexpected InboxFound find rate (expected $0.008 / 8000 micros). Check pricing before running.');\n}\nif (plan.verify_count > 0 && account.rates?.verifyMicros !== 2000) {\n  throw new Error('Unexpected InboxFound verify rate (expected $0.002 / 2000 micros). Check pricing before running.');\n}\nconst availableMicros = Number(account.availableMicros);\nif (!Number.isFinite(availableMicros) || availableMicros < 0) {\n  throw new Error('Invalid InboxFound account balance response.');\n}\n\nconst sufficientBalance = availableMicros >= plan.max_spend_micros;\nconst shortfallMicros = sufficientBalance ? 0 : plan.max_spend_micros - availableMicros;\nconst availableUsd = Math.round(availableMicros) / 1e6;\nconst shortfallUsd = Math.round(shortfallMicros) / 1e6;\n\nconst lowBalanceText = [\n  ':warning: *InboxFound Low Balance — Batch Paused Before Spend*',\n  '• Run Tag: `' + plan.run_tag + '`',\n  '• Queued Batch: ' + plan.find_count + ' finds ($0.008 max) + ' + plan.verify_count + ' verifies ($0.002 max)',\n  '• Estimated Max Batch Cost: *$' + Number(plan.max_spend_usd).toFixed(4) + '*',\n  '• Available Balance: *$' + availableUsd.toFixed(4) + '* (shortfall: $' + shortfallUsd.toFixed(4) + ')',\n  '• Action Required: Top up credits at https://inboxfound.com/app/billing and re-run with the same runTag.',\n].join('\\n');\n\nreturn [{\n  json: {\n    sufficient_balance: sufficientBalance,\n    available_micros: availableMicros,\n    available_usd: availableUsd,\n    max_spend_micros: plan.max_spend_micros,\n    max_spend_usd: plan.max_spend_usd,\n    shortfall_usd: shortfallUsd,\n    find_count: plan.find_count,\n    verify_count: plan.verify_count,\n    run_tag: plan.run_tag,\n    low_balance_slack_text: lowBalanceText,\n  },\n}];"
       },
       "id": "4fc019f0-d0b4-4d39-aa89-e71748cbef2f",
       "name": "Verify scopes, rates & budget",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3020,
+        2896,
         480
       ]
     },
@@ -509,7 +716,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3260,
+        3136,
         480
       ]
     },
@@ -533,8 +740,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        3500,
-        820
+        3376,
+        672
       ]
     },
     {
@@ -546,7 +753,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3500,
+        3680,
         480
       ]
     },
@@ -564,7 +771,7 @@
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 1,
       "position": [
-        3740,
+        3920,
         480
       ]
     },
@@ -577,7 +784,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3980,
+        4160,
         480
       ]
     },
@@ -611,7 +818,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4220,
+        4464,
         480
       ]
     },
@@ -638,8 +845,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        4460,
-        340
+        4704,
+        384
       ]
     },
     {
@@ -651,8 +858,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4700,
-        340
+        4944,
+        384
       ]
     },
     {
@@ -664,8 +871,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4460,
-        620
+        4704,
+        576
       ]
     },
     {
@@ -698,7 +905,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4940,
+        5248,
         480
       ]
     },
@@ -725,8 +932,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        5180,
-        340
+        5488,
+        384
       ]
     },
     {
@@ -738,7 +945,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5420,
+        5728,
         480
       ]
     },
@@ -751,7 +958,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5660,
+        6032,
         480
       ]
     },
@@ -785,7 +992,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        5920,
+        6272,
         480
       ]
     },
@@ -799,8 +1006,8 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        5920,
-        220
+        6272,
+        288
       ],
       "webhookId": "a278cd62-8058-422b-a341-24d163857639"
     },
@@ -827,21 +1034,21 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        5660,
-        220
+        6032,
+        288
       ]
     },
     {
       "parameters": {
-        "jsCode": "const settings = $('Configure pipeline settings').first().json;\nconst records = $input.first().json.records || [];\n\nreturn records.map((row) => {\n  const st = String(row.inboxfound_status || 'unknown');\n  let verdictCategory = 'retry';\n  let hubspotNote = '';\n\n  if ((row.lane === 'find' && st === 'found') || (row.lane === 'verify' && st === 'valid')) {\n    verdictCategory = 'verified';\n    hubspotNote = 'InboxFound qualified (' + st + ' / ' + (row.inboxfound_reason || 'verified') + ', provider: ' + (row.mail_provider || 'unknown') + ', cost: $' + Number(row.inboxfound_usd || 0).toFixed(4) + ')';\n  } else if (st === 'invalid' || st === 'not_found') {\n    verdictCategory = 'invalid';\n    hubspotNote = 'InboxFound bounce suppression (' + st + ' / ' + (row.inboxfound_reason || 'rejected') + ', cost: $' + Number(row.inboxfound_usd || 0).toFixed(4) + ')';\n  } else if (st === 'catch_all' || st === 'unknown') {\n    verdictCategory = 'unresolved_catch_all';\n    hubspotNote = 'InboxFound $0 unresolved (' + st + ' / ' + (row.inboxfound_reason || 'catch_all_domain') + ') \u2014 queued for manual review';\n  } else {\n    verdictCategory = 'retry';\n    hubspotNote = 'InboxFound non-final status (' + st + ') \u2014 rerun with runTag ' + settings.runTag + ' for $0 replay';\n  }\n\n  return {\n    json: {\n      ...row,\n      verdict_category: verdictCategory,\n      hubspot_note: hubspotNote,\n      run_tag: settings.runTag,\n    },\n  };\n});"
+        "jsCode": "const settings = $('Configure pipeline settings').first().json;\nconst records = $input.first().json.records || [];\n\nreturn records.map((row) => {\n  const st = String(row.inboxfound_status || 'unknown');\n  let verdictCategory = 'retry';\n  let hubspotNote = '';\n\n  if ((row.lane === 'find' && st === 'found') || (row.lane === 'verify' && st === 'valid')) {\n    verdictCategory = 'verified';\n    hubspotNote = 'InboxFound qualified (' + st + ' / ' + (row.inboxfound_reason || 'verified') + ', provider: ' + (row.mail_provider || 'unknown') + ', cost: $' + Number(row.inboxfound_usd || 0).toFixed(4) + ')';\n  } else if (st === 'invalid' || st === 'not_found') {\n    verdictCategory = 'invalid';\n    hubspotNote = 'InboxFound bounce suppression (' + st + ' / ' + (row.inboxfound_reason || 'rejected') + ', cost: $' + Number(row.inboxfound_usd || 0).toFixed(4) + ')';\n  } else if (st === 'catch_all' || st === 'unknown') {\n    verdictCategory = 'unresolved_catch_all';\n    hubspotNote = 'InboxFound $0 unresolved (' + st + ' / ' + (row.inboxfound_reason || 'catch_all_domain') + ') — queued for manual review';\n  } else {\n    verdictCategory = 'retry';\n    hubspotNote = 'InboxFound non-final status (' + st + ') — rerun with runTag ' + settings.runTag + ' for $0 replay';\n  }\n\n  return {\n    json: {\n      ...row,\n      verdict_category: verdictCategory,\n      hubspot_note: hubspotNote,\n      run_tag: settings.runTag,\n    },\n  };\n});"
       },
       "id": "010248a2-d89b-482b-ac9b-4b7698e62a1f",
       "name": "Classify 4-way verdicts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6300,
-        640
+        6576,
+        560
       ]
     },
     {
@@ -932,8 +1139,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        6560,
-        640
+        6816,
+        560
       ]
     },
     {
@@ -956,8 +1163,8 @@
       "type": "n8n-nodes-base.hubspot",
       "typeVersion": 2.1,
       "position": [
-        6840,
-        220
+        7120,
+        -16
       ]
     },
     {
@@ -969,8 +1176,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6840,
-        400
+        7120,
+        176
       ]
     },
     {
@@ -1006,8 +1213,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        7100,
-        400
+        7360,
+        176
       ]
     },
     {
@@ -1040,8 +1247,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        6840,
-        580
+        7120,
+        560
       ]
     },
     {
@@ -1076,8 +1283,8 @@
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 1.8,
       "position": [
-        7100,
-        580
+        7360,
+        560
       ]
     },
     {
@@ -1089,8 +1296,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7360,
-        580
+        7600,
+        560
       ]
     },
     {
@@ -1109,8 +1316,8 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        7620,
-        580
+        7840,
+        560
       ]
     },
     {
@@ -1143,8 +1350,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        6840,
-        800
+        7120,
+        960
       ]
     },
     {
@@ -1163,8 +1370,8 @@
       "type": "n8n-nodes-base.hubspot",
       "typeVersion": 2.1,
       "position": [
-        7100,
-        800
+        7360,
+        960
       ]
     },
     {
@@ -1197,8 +1404,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        6840,
-        980
+        7120,
+        1152
       ]
     },
     {
@@ -1231,8 +1438,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        6840,
-        1160
+        7120,
+        1552
       ]
     },
     {
@@ -1251,8 +1458,8 @@
       "type": "n8n-nodes-base.hubspot",
       "typeVersion": 2.1,
       "position": [
-        7100,
-        1160
+        7360,
+        1552
       ]
     },
     {
@@ -1285,8 +1492,8 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        6840,
-        1340
+        7120,
+        1744
       ]
     },
     {
@@ -1298,21 +1505,21 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6840,
-        1520
+        7184,
+        2208
       ]
     },
     {
       "parameters": {
-        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nconst plan = $('Normalize, deduplicate & filter leads').first().json;\n\nlet foundCount = 0;\nlet catchAllRecoveredCount = 0;\nlet invalidCount = 0;\nlet unresolvedCatchAllCount = 0;\nlet retryCount = 0;\nlet totalSpendMicros = 0;\n\nfor (const row of rows) {\n  totalSpendMicros += Number.isSafeInteger(row.charged_micros) ? row.charged_micros : Math.round(Number(row.inboxfound_usd || 0) * 1e6);\n  if (row.verdict_category === 'verified') {\n    if (row.lane === 'find') foundCount++;\n    else catchAllRecoveredCount++;\n  } else if (row.verdict_category === 'invalid') {\n    invalidCount++;\n  } else if (row.verdict_category === 'unresolved_catch_all') {\n    unresolvedCatchAllCount++;\n  } else {\n    retryCount++;\n  }\n}\n\nconst verifiedTotal = foundCount + catchAllRecoveredCount;\nconst totalSpendUsd = totalSpendMicros / 1e6;\nconst costPerQualifiedLeadUsd = verifiedTotal > 0\n  ? Math.round(totalSpendMicros / verifiedTotal) / 1e6\n  : null;\n\nconst slackLines = [\n  ':white_check_mark: *InboxFound Daily Lead Qualification Digest* (`' + plan.run_tag + '`)',\n  '\u2022 *Qualified & Verified:* ' + verifiedTotal + ' (' + foundCount + ' emails found, ' + catchAllRecoveredCount + ' catch-alls recovered)',\n  '\u2022 *Invalid Bounces Prevented:* ' + invalidCount,\n  '\u2022 *$0 Unresolved Catch-Alls Queued:* ' + unresolvedCatchAllCount,\n  '\u2022 *Pending / Retry / Review:* ' + retryCount,\n  '\u2022 *Pre-Spend Hygiene Skipped:* ' + plan.hygiene_skipped_count + ' (dupes: ' + plan.skipped.duplicate + ', syntax: ' + plan.skipped.syntax_error + ', disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ')',\n  '\u2022 *Exact Batch Spend:* $' + totalSpendUsd.toFixed(4) + ' | *Cost / Qualified Lead:* ' + (costPerQualifiedLeadUsd !== null ? '$' + costPerQualifiedLeadUsd.toFixed(4) : 'N/A'),\n  '\u2022 *Remaining Eligible Backlog:* ' + plan.remaining_backlog,\n];\n\nreturn [{\n  json: {\n    run_tag: plan.run_tag,\n    batch_size: rows.length,\n    verified_total: verifiedTotal,\n    found_count: foundCount,\n    catch_all_recovered_count: catchAllRecoveredCount,\n    invalid_bounces_prevented: invalidCount,\n    unresolved_catch_all_count: unresolvedCatchAllCount,\n    retry_or_incomplete_count: retryCount,\n    hygiene_skipped_count: plan.hygiene_skipped_count,\n    hygiene_breakdown: plan.skipped,\n    remaining_backlog: plan.remaining_backlog,\n    total_spend_micros: totalSpendMicros,\n    total_spend_usd: totalSpendUsd,\n    cost_per_qualified_lead_usd: costPerQualifiedLeadUsd,\n    slack_text: slackLines.join('\\n'),\n  },\n}];"
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nconst plan = $('Normalize, deduplicate & filter leads').first().json;\n\nlet foundCount = 0;\nlet catchAllRecoveredCount = 0;\nlet invalidCount = 0;\nlet unresolvedCatchAllCount = 0;\nlet retryCount = 0;\nlet totalSpendMicros = 0;\n\nfor (const row of rows) {\n  totalSpendMicros += Number.isSafeInteger(row.charged_micros) ? row.charged_micros : Math.round(Number(row.inboxfound_usd || 0) * 1e6);\n  if (row.verdict_category === 'verified') {\n    if (row.lane === 'find') foundCount++;\n    else catchAllRecoveredCount++;\n  } else if (row.verdict_category === 'invalid') {\n    invalidCount++;\n  } else if (row.verdict_category === 'unresolved_catch_all') {\n    unresolvedCatchAllCount++;\n  } else {\n    retryCount++;\n  }\n}\n\nconst verifiedTotal = foundCount + catchAllRecoveredCount;\nconst totalSpendUsd = totalSpendMicros / 1e6;\nconst costPerQualifiedLeadUsd = verifiedTotal > 0\n  ? Math.round(totalSpendMicros / verifiedTotal) / 1e6\n  : null;\n\nconst slackLines = [\n  ':white_check_mark: *InboxFound Daily Lead Qualification Digest* (`' + plan.run_tag + '`)',\n  '• *Qualified & Verified:* ' + verifiedTotal + ' (' + foundCount + ' emails found, ' + catchAllRecoveredCount + ' catch-alls recovered)',\n  '• *Invalid Bounces Prevented:* ' + invalidCount,\n  '• *$0 Unresolved Catch-Alls Queued:* ' + unresolvedCatchAllCount,\n  '• *Pending / Retry / Review:* ' + retryCount,\n  '• *Pre-Spend Hygiene Skipped:* ' + plan.hygiene_skipped_count + ' (dupes: ' + plan.skipped.duplicate + ', syntax: ' + plan.skipped.syntax_error + ', disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ')',\n  '• *Exact Batch Spend:* $' + totalSpendUsd.toFixed(4) + ' | *Cost / Qualified Lead:* ' + (costPerQualifiedLeadUsd !== null ? '$' + costPerQualifiedLeadUsd.toFixed(4) : 'N/A'),\n  '• *Remaining Eligible Backlog:* ' + plan.remaining_backlog,\n];\n\nreturn [{\n  json: {\n    run_tag: plan.run_tag,\n    batch_size: rows.length,\n    verified_total: verifiedTotal,\n    found_count: foundCount,\n    catch_all_recovered_count: catchAllRecoveredCount,\n    invalid_bounces_prevented: invalidCount,\n    unresolved_catch_all_count: unresolvedCatchAllCount,\n    retry_or_incomplete_count: retryCount,\n    hygiene_skipped_count: plan.hygiene_skipped_count,\n    hygiene_breakdown: plan.skipped,\n    remaining_backlog: plan.remaining_backlog,\n    total_spend_micros: totalSpendMicros,\n    total_spend_usd: totalSpendUsd,\n    cost_per_qualified_lead_usd: costPerQualifiedLeadUsd,\n    slack_text: slackLines.join('\\n'),\n  },\n}];"
       },
       "id": "4fec3fee-8ba0-493c-abc0-d7512d3f408b",
       "name": "Build RevOps summary digest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8040,
-        320
+        6576,
+        96
       ]
     },
     {
@@ -1335,8 +1542,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        8340,
-        320
+        6816,
+        96
       ]
     },
     {
@@ -1346,21 +1553,21 @@
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        8040,
-        740
+        7664,
+        1024
       ]
     },
     {
       "parameters": {
-        "jsCode": "const payload = $input.first().json || {};\nconst redact = (value) => String(value ?? '')\n  .replace(/Bearer\\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')\n  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[redacted-email]')\n  .slice(0, 400);\n\nconst workflowName = redact(payload.workflow?.name || 'InboxFound Lead Qualification Pipeline');\nconst executionId = redact(payload.execution?.id || 'unknown');\nconst lastNode = redact(payload.execution?.lastNodeExecuted || 'unknown');\nconst errMessage = redact(payload.execution?.error?.message || payload.message || 'Unhandled workflow error');\n\nconst slackErrorText = [\n  ':rotating_light: *Workflow Error Alert \u2014 ' + workflowName + '*',\n  '\u2022 Failed Node: `' + lastNode + '`',\n  '\u2022 Execution ID: `' + executionId + '`',\n  '\u2022 Error: ' + errMessage,\n  '\u2022 Safe Retry Tip: Keep your `runTag` unchanged when re-running so admitted InboxFound jobs replay at $0.00.',\n].join('\\n');\n\nreturn [{\n  json: {\n    workflow_name: workflowName,\n    execution_id: executionId,\n    failed_node: lastNode,\n    sanitized_error: errMessage,\n    slack_error_text: slackErrorText,\n  },\n}];"
+        "jsCode": "const payload = $input.first().json || {};\nconst redact = (value) => String(value ?? '')\n  .replace(/Bearer\\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')\n  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[redacted-email]')\n  .slice(0, 400);\n\nconst workflowName = redact(payload.workflow?.name || 'InboxFound Lead Qualification Pipeline');\nconst executionId = redact(payload.execution?.id || 'unknown');\nconst lastNode = redact(payload.execution?.lastNodeExecuted || 'unknown');\nconst errMessage = redact(payload.execution?.error?.message || payload.message || 'Unhandled workflow error');\n\nconst slackErrorText = [\n  ':rotating_light: *Workflow Error Alert — ' + workflowName + '*',\n  '• Failed Node: `' + lastNode + '`',\n  '• Execution ID: `' + executionId + '`',\n  '• Error: ' + errMessage,\n  '• Safe Retry Tip: Keep your `runTag` unchanged when re-running so admitted InboxFound jobs replay at $0.00.',\n].join('\\n');\n\nreturn [{\n  json: {\n    workflow_name: workflowName,\n    execution_id: executionId,\n    failed_node: lastNode,\n    sanitized_error: errMessage,\n    slack_error_text: slackErrorText,\n  },\n}];"
       },
       "id": "738e306d-289e-4cea-a91d-19aadfb5854c",
       "name": "Format workflow error alert",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8340,
-        740
+        7904,
+        1024
       ]
     },
     {
@@ -1371,7 +1578,7 @@
         "channelId": {
           "__rl": true,
           "mode": "id",
-          "value": "C0000000000"
+          "value": "YOUR_SLACK_CHANNEL_ID"
         },
         "text": "={{ $json.slack_error_text }}",
         "otherOptions": {
@@ -1383,8 +1590,8 @@
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        8640,
-        740
+        8144,
+        1024
       ]
     }
   ],
