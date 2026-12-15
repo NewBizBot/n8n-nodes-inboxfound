@@ -1,0 +1,1489 @@
+{
+  "name": "Rescue Catch-All Emails from Google Sheets to Notion CRM with InboxFound & Slack Digest",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Rescue Catch-All Emails from Google Sheets to Notion CRM with InboxFound & Slack\n\n### How it works\n\n1. Triggers daily or manually — default dry-run mode (`live: false`) simulates eight synthetic RFC 2606 rows with zero credentials or API calls.\n2. Filters Google Sheets strictly to unresolved catch-all, accept-all, risky, or unknown rows — skipping already-decided statuses, terminal InboxFound verdicts, duplicates, malformed syntax, disposable domains, and generic role addresses at `$0.00`.\n3. Validates live InboxFound `verify` scope and balance (`$0.002/verify`, `$0.008/find`, `$0` on unresolved catch-alls), hashes SHA-256 retry keys, verifies up to 20 rows, and polls until settled.\n4. Writes `RAW` verdicts back to Google Sheets, syncs confirmed `valid` recoveries to Notion CRM, routes definite `invalid` bounces and `$0` unresolved catch-alls to dedicated tabs, and posts a PII-free Slack ROI digest.\n5. Captures failures via Error Trigger, redacts tokens and emails, and alerts Slack.\n\n### Setup steps\n\n- [ ] Click **Execute workflow** first to verify the built-in dry run (`live: false`).\n- [ ] Sign up free at [inboxfound.com](https://inboxfound.com) (`$0.25` free credit, no card required) and create a `verify`-scoped API key.\n- [ ] Attach a **Header Auth** credential (`Authorization: Bearer YOUR_API_KEY`) to all three InboxFound HTTP Request nodes.\n- [ ] Connect Google Sheets, Notion, and Slack credentials, fill in **Configure rescue settings** (`sheetId`, `notionDatabaseId`, `slackChannelId`) and **Alert Slack on workflow error**, then set `live` to `true`.\n\n### Customization\n\nKeep these built-in HTTP Request nodes for zero-install n8n Cloud portability, or swap in our official Verified Community Node (`n8n-nodes-inboxfound`) on n8n Cloud. Adjust `maxRowsPerRun` (capped at 20) and `maxPollRounds`, and keep `runTag` unchanged on retries for `$0.00` replay.",
+        "height": 1024,
+        "width": 640
+      },
+      "id": "a1b2c3d4-1001-4a1b-8c2d-e3f4a5b6c701",
+      "name": "Workflow Overview & Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Start & configure rescue\n\nRuns daily at 08:00 or on demand. Configure your Sheet, Notion database, and Slack channel, and keep live false for the zero-spend dry run.",
+        "height": 544,
+        "width": 704,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1002-4a1b-8c2d-e3f4a5b6c702",
+      "name": "1. Start & configure rescue",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Read catch-all Sheet rows\n\nValidates live Sheet and Notion IDs before reading your Google Sheets tab so placeholder settings never trigger broken API requests.",
+        "height": 336,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1003-4a1b-8c2d-e3f4a5b6c703",
+      "name": "2. Read catch-all Sheet rows",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        784,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Load dry-run sample rows\n\nGenerates eight synthetic RFC 2606 rows dynamically when live is false so you can test every filter and verdict branch with zero credentials.",
+        "height": 336,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1004-4a1b-8c2d-e3f4a5b6c704",
+      "name": "3. Load dry-run sample rows",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        784,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Filter catch-alls & dry-run gate\n\nSelects only unresolved catch-all, accept-all, risky, and unknown rows, strips duplicates, malformed syntax, disposable domains, and role addresses before spend, and caps batches at 20.",
+        "height": 544,
+        "width": 704,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1005-4a1b-8c2d-e3f4a5b6c705",
+      "name": "4. Filter catch-alls & dry-run gate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Pre-flight scope & budget guard\n\nChecks live InboxFound verify scope, rate, and balance before spending. Routes scope errors or low balance to a Slack warning without admitting jobs.",
+        "height": 544,
+        "width": 944,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1006-4a1b-8c2d-e3f4a5b6c706",
+      "name": "5. Pre-flight scope & budget guard",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. Hash retry keys & submit batch\n\nHashes deterministic SHA-256 keys (runTag:email:verify) so reruns replay completed jobs at $0.00, then submits up to 20 rows to InboxFound Verify.",
+        "height": 352,
+        "width": 944,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1007-4a1b-8c2d-e3f4a5b6c707",
+      "name": "6. Hash retry keys & submit batch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3136,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 7. Poll verification jobs until settled\n\nWaits five seconds between batch polls up to maxPollRounds, verifies job IDs and normalized emails, and stops once all jobs settle.",
+        "height": 544,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1008-4a1b-8c2d-e3f4a5b6c708",
+      "name": "7. Poll verification jobs until settled",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4160,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 8. Classify & route 3-way verdicts\n\nClassifies every settled row into recovered valid, definite invalid, $0 unresolved catch-all, or retry, and fans out to Sheets, Notion CRM, and Slack.",
+        "height": 384,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1009-4a1b-8c2d-e3f4a5b6c709",
+      "name": "8. Classify & route 3-way verdicts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4704,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 9. Post PII-free Slack ROI digest\n\nComputes scanned, selected, recovered valid (with profile_linked count), prevented bounces, $0 unresolved rows, pre-spend skips, exact USD spend, and cost per recovered address.",
+        "height": 352,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1010-4a1b-8c2d-e3f4a5b6c710",
+      "name": "9. Post PII-free Slack ROI digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4704,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 10. Write RAW verdicts to Google Sheets\n\nWrites inboxfound_status, inboxfound_reason, inboxfound_provider, and inboxfound_usd back by email in RAW mode to prevent spreadsheet formula injection.",
+        "height": 352,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1011-4a1b-8c2d-e3f4a5b6c711",
+      "name": "10. Write RAW verdicts to Google Sheets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5248,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 11. Sync rescued leads to Notion CRM\n\nCreates Notion CRM database pages strictly for confirmed valid recovered addresses, keeping unverified and bounced leads out of your pipeline.",
+        "height": 352,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1012-4a1b-8c2d-e3f4a5b6c712",
+      "name": "11. Sync rescued leads to Notion CRM",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5248,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 12. Suppress invalid bounces\n\nAppends definite invalid verdicts to your suppression tab in RAW mode so confirmed bounces stay out of outbound sequences.",
+        "height": 352,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1013-4a1b-8c2d-e3f4a5b6c713",
+      "name": "12. Suppress invalid bounces",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5248,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 13. Queue $0 unresolved catch-alls\n\nAppends still-unresolved catch-all and unknown rows ($0.00 charged) to your manual-review tab for secondary research without risking bounces.",
+        "height": 352,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1014-4a1b-8c2d-e3f4a5b6c714",
+      "name": "13. Queue $0 unresolved catch-alls",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5248,
+        896
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 14. Log pending & retry queue\n\nSummarizes any still-pending, incomplete, review, or capacity-deferred rows as PII-free counts so you can rerun with the same runTag at $0.00.",
+        "height": 352,
+        "width": 464,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1015-4a1b-8c2d-e3f4a5b6c715",
+      "name": "14. Log pending & retry queue",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5248,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 15. Capture & redact workflow errors\n\nListens for unhandled execution errors, redacts email addresses and API tokens, and posts a sanitized ops alert to Slack.",
+        "height": 352,
+        "width": 704,
+        "color": 7
+      },
+      "id": "a1b2c3d4-1016-4a1b-8c2d-e3f4a5b6c716",
+      "name": "15. Capture & redact workflow errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5792,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "b2c3d4e5-2001-4b2c-9d3e-f4a5b6c7d801",
+      "name": "Run on daily schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        64,
+        176
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b2c3d4e5-2002-4b2c-9d3e-f4a5b6c7d802",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        64,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"live\": false,\n  \"sheetId\": \"YOUR_GOOGLE_SHEET_ID\",\n  \"sheetTab\": \"CatchAllLeads\",\n  \"suppressedTab\": \"Suppressed_Invalids\",\n  \"reviewTab\": \"Manual_Review_Queue\",\n  \"notionDatabaseId\": \"YOUR_NOTION_DATABASE_ID\",\n  \"slackChannelId\": \"YOUR_SLACK_CHANNEL_ID\",\n  \"runTag\": \"rescue-v1\",\n  \"maxRowsPerRun\": 20,\n  \"maxPollRounds\": 30\n}",
+        "options": {}
+      },
+      "id": "b2c3d4e5-2003-4b2c-9d3e-f4a5b6c7d803",
+      "name": "Configure rescue settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        304,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3d4e5f6-3001-4c3d-ae4f-a5b6c7d8e901",
+              "leftValue": "={{ $json.live === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2004-4b2c-9d3e-f4a5b6c7d804",
+      "name": "Run in live mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure rescue settings').first().json;\nif (settings.live !== true) {\n  throw new Error('Validate live sheet settings only executes when live is true.');\n}\nconst sheetId = String(settings.sheetId ?? '').trim();\nif (!sheetId || sheetId === 'YOUR_GOOGLE_SHEET_ID') {\n  throw new Error('Set Configure rescue settings.sheetId to your Google Spreadsheet ID before enabling live mode.');\n}\nconst sheetTab = String(settings.sheetTab ?? '').trim();\nif (!sheetTab) {\n  throw new Error('Set Configure rescue settings.sheetTab to your Google Sheet tab name.');\n}\nconst notionDatabaseId = String(settings.notionDatabaseId ?? '').trim();\nif (!notionDatabaseId || notionDatabaseId === 'YOUR_NOTION_DATABASE_ID') {\n  throw new Error('Set Configure rescue settings.notionDatabaseId before enabling live mode.');\n}\nreturn [{ json: { ...settings, sheetId, sheetTab, notionDatabaseId } }];"
+      },
+      "id": "b2c3d4e5-2005-4b2c-9d3e-f4a5b6c7d805",
+      "name": "Validate live sheet settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure rescue settings').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Configure rescue settings').first().json.sheetTab }}"
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2006-4b2c-9d3e-f4a5b6c7d806",
+      "name": "Read catch-all Sheet rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1088,
+        96
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "if ($input.first().json.live === true) {\n  throw new Error('Dry-run fixture loader only executes when live is false.');\n}\n// 8 anonymous synthetic RFC 2606 rows covering catch-all eligibility, pre-spend hygiene skips, and all 3 verdict lanes.\nconst at = String.fromCharCode(64);\nconst synth = (local, host) => `${local}${at}${host}`;\nconst sampleRows = [\n  {\n    email: synth('sample.lead1', 'northstar.example.com'),\n    status: 'catch_all',\n    full_name: 'Sample Lead 1',\n    company: 'Northstar Demo Co',\n    domain: 'northstar.example.com',\n    inboxfound_status: '',\n  },\n  {\n    email: synth('sample.lead2', 'harbor.example.org'),\n    status: 'accept-all',\n    full_name: 'Sample Lead 2',\n    company: 'Harbor Demo Co',\n    domain: 'harbor.example.org',\n    inboxfound_status: '',\n  },\n  {\n    email: synth('sample.lead3', 'meridian.example.net'),\n    status: 'risky',\n    full_name: 'Sample Lead 3',\n    company: 'Meridian Demo Co',\n    domain: 'meridian.example.net',\n    inboxfound_status: '',\n  },\n  {\n    email: synth('sample.lead4', 'vanguard.example.com'),\n    status: 'unknown',\n    full_name: 'Sample Lead 4',\n    company: 'Vanguard Demo Co',\n    domain: 'vanguard.example.com',\n    inboxfound_status: '',\n  },\n  {\n    email: synth('sample.decided', 'decided.example.com'),\n    status: 'valid',\n    full_name: 'Sample Already Valid',\n    company: 'Decided Demo Co',\n    domain: 'decided.example.com',\n    inboxfound_status: '',\n  },\n  {\n    email: synth('sample.checked', 'checked.example.org'),\n    status: 'catch-all',\n    full_name: 'Sample Already Checked',\n    company: 'Checked Demo Co',\n    domain: 'checked.example.org',\n    inboxfound_status: 'valid',\n  },\n  {\n    email: synth('sample.temp', 'mailinator.com'),\n    status: 'risky',\n    full_name: 'Sample Disposable',\n    company: 'Temp Demo Co',\n    domain: 'mailinator.com',\n    inboxfound_status: '',\n  },\n  {\n    email: synth('info', 'example.org'),\n    status: 'catch_all',\n    full_name: 'Sample Role',\n    company: 'Example Demo Org',\n    domain: 'example.org',\n    inboxfound_status: '',\n  },\n];\nreturn sampleRows.map((row) => ({ json: row }));"
+      },
+      "id": "b2c3d4e5-2007-4b2c-9d3e-f4a5b6c7d807",
+      "name": "Load synthetic sample rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure rescue settings').first().json;\nif (typeof settings.live !== 'boolean') {\n  throw new Error('Configure rescue settings.live must be a boolean (true or false).');\n}\nconst runTag = String(settings.runTag ?? '').trim();\nif (!/^[a-zA-Z0-9_-]{1,32}$/.test(runTag)) {\n  throw new Error('Configure rescue settings.runTag must be 1-32 alphanumeric, underscore, or hyphen characters.');\n}\nconst maxRowsPerRun = Number(settings.maxRowsPerRun ?? 20);\nif (!Number.isInteger(maxRowsPerRun) || maxRowsPerRun < 1 || maxRowsPerRun > 100) {\n  throw new Error('Configure rescue settings.maxRowsPerRun must be an integer between 1 and 100.');\n}\nconst maxPollRounds = Number(settings.maxPollRounds ?? 30);\nif (!Number.isInteger(maxPollRounds) || maxPollRounds < 1 || maxPollRounds > 60) {\n  throw new Error('Configure rescue settings.maxPollRounds must be an integer between 1 and 60.');\n}\nconst batchCap = Math.min(maxRowsPerRun, 20);\n\nconst DISPOSABLE_DOMAINS = new Set([\n  'mailinator.com', 'guerrillamail.com', '10minutemail.com', 'tempmail.com',\n  'yopmail.com', 'throwaway.email', 'sharklasers.com', 'trashmail.com',\n  'getnada.com', 'dispostable.com', 'maildrop.cc', 'fakeinbox.com',\n]);\nconst ROLE_LOCAL_PARTS = new Set([\n  'info', 'sales', 'support', 'admin', 'contact', 'hello', 'billing',\n  'help', 'office', 'team', 'noreply', 'no-reply', 'marketing', 'hr',\n  'careers', 'privacy', 'security', 'webmaster', 'postmaster', 'abuse',\n  'enquiries', 'inquiries',\n]);\nconst ALLOWED_STATUSES = new Set(['catchall', 'acceptall', 'risky', 'unknown']);\nconst TERMINAL_INBOXFOUND_STATUSES = new Set(['valid', 'invalid', 'catch_all', 'unknown', 'review', 'check_input']);\nconst EMAIL_RE = /^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\\.[a-z0-9-]+)+$/;\nconst DOMAIN_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;\n\nfunction normalizeDomain(raw) {\n  let v = String(raw ?? '').trim();\n  if (!v) return '';\n  v = v.replace(/^https?:\\/\\//i, '');\n  v = v.split(/[/?#]/, 1)[0] || '';\n  if (v.includes('@')) return '';\n  v = v.replace(/:\\d+$/, '').toLowerCase().replace(/^www\\./, '').replace(/\\.+$/, '');\n  return DOMAIN_RE.test(v) ? v : '';\n}\n\nconst rawRows = $input.all()\n  .map((item) => item.json)\n  .filter((row) => row && Object.keys(row).length > 0);\n\nif (rawRows.length > 0 && !rawRows.some((row) => 'email' in row && 'status' in row)) {\n  throw new Error('Expected email and status columns in your Google Sheet tab.');\n}\n\n// Count normalized emails across the entire tab so ambiguous duplicates are ALL skipped\n// before Google Sheets matchingColumns:[\"email\"] write-back.\nconst emailCounts = new Map();\nfor (const row of rawRows) {\n  const norm = String(row.email ?? '').trim().toLowerCase();\n  if (norm) {\n    emailCounts.set(norm, (emailCounts.get(norm) || 0) + 1);\n  }\n}\n\nconst eligible = [];\nconst skipped = {\n  other_status: 0,\n  already_checked: 0,\n  duplicate: 0,\n  syntax_error: 0,\n  disposable_domain: 0,\n  role_address: 0,\n};\n\nfor (const row of rawRows) {\n  const statusNorm = String(row.status ?? '').trim().toLowerCase().replace(/[\\s_-]+/g, '');\n  if (!ALLOWED_STATUSES.has(statusNorm)) {\n    skipped.other_status++;\n    continue;\n  }\n\n  const prevIfStatus = String(row.inboxfound_status ?? '').trim().toLowerCase();\n  if (TERMINAL_INBOXFOUND_STATUSES.has(prevIfStatus) || (prevIfStatus !== '' && !['pending', 'retry'].includes(prevIfStatus))) {\n    skipped.already_checked++;\n    continue;\n  }\n\n  const rawEmail = row.email !== undefined && row.email !== null ? String(row.email) : '';\n  const normEmail = rawEmail.trim().toLowerCase();\n  if (!normEmail || normEmail.length > 254 || !EMAIL_RE.test(normEmail)) {\n    skipped.syntax_error++;\n    continue;\n  }\n\n  if (emailCounts.get(normEmail) !== 1) {\n    skipped.duplicate++;\n    continue;\n  }\n\n  const parts = normEmail.split('@');\n  const localPart = parts[0] || '';\n  const emailDomain = parts[1] || '';\n\n  if (DISPOSABLE_DOMAINS.has(emailDomain)) {\n    skipped.disposable_domain++;\n    continue;\n  }\n\n  if (ROLE_LOCAL_PARTS.has(localPart)) {\n    skipped.role_address++;\n    continue;\n  }\n\n  const first = String(row.first_name ?? row.firstName ?? '').trim();\n  const last = String(row.last_name ?? row.lastName ?? '').trim();\n  const fullName = String(row.full_name ?? row.name ?? [first, last].filter(Boolean).join(' '))\n    .replace(/\\s+/g, ' ')\n    .trim();\n\n  eligible.push({\n    original_email: rawEmail,\n    email: normEmail,\n    first_name: first || (fullName.split(' ')[0] || ''),\n    last_name: last || fullName.split(' ').slice(1).join(' '),\n    full_name: fullName,\n    company: String(row.company ?? '').trim(),\n    domain: normalizeDomain(row.domain ?? row.website ?? '') || emailDomain,\n    input_status: statusNorm,\n  });\n}\n\nconst selected = eligible.slice(0, batchCap);\nconst maxSpendMicros = selected.length * 2000;\nconst preSpendSkippedCount =\n  skipped.other_status +\n  skipped.already_checked +\n  skipped.duplicate +\n  skipped.syntax_error +\n  skipped.disposable_domain +\n  skipped.role_address;\nconst sheetId = String(settings.sheetId ?? '').trim();\nconst hasLiveSheet = sheetId.length > 0 && sheetId !== 'YOUR_GOOGLE_SHEET_ID';\n\nreturn [{\n  json: {\n    live: settings.live === true && hasLiveSheet && selected.length > 0,\n    dry_run: settings.live !== true,\n    run_tag: runTag,\n    batch_cap: batchCap,\n    max_poll_rounds: maxPollRounds,\n    total_rows_scanned: rawRows.length,\n    eligible_total: eligible.length,\n    candidates_selected: selected.length,\n    remaining_backlog: eligible.length - selected.length,\n    pre_spend_skipped_count: preSpendSkippedCount,\n    skipped,\n    max_spend_micros: maxSpendMicros,\n    max_spend_usd: maxSpendMicros / 1e6,\n    selected,\n  },\n}];"
+      },
+      "id": "b2c3d4e5-2008-4b2c-9d3e-f4a5b6c7d808",
+      "name": "Filter catch-all candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1392,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3d4e5f6-3002-4c3d-ae4f-a5b6c7d8e902",
+              "leftValue": "={{ $json.live === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2009-4b2c-9d3e-f4a5b6c7d809",
+      "name": "Run live InboxFound verify?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1632,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $input.first().json;\nlet recoveredValid = 0;\nlet profileLinkedCount = 0;\nlet invalidBouncesPrevented = 0;\nlet unresolvedZeroCost = 0;\nlet simulatedSpendMicros = 0;\n\nfor (const row of (plan.selected || [])) {\n  const st = String(row.input_status || 'unknown');\n  if (st === 'catchall') {\n    recoveredValid++;\n    profileLinkedCount++;\n    simulatedSpendMicros += 2000;\n  } else if (st === 'acceptall') {\n    recoveredValid++;\n    simulatedSpendMicros += 2000;\n  } else if (st === 'risky') {\n    invalidBouncesPrevented++;\n    simulatedSpendMicros += 2000;\n  } else {\n    // Still-unresolved catch-all / unknown settles at $0.000.\n    unresolvedZeroCost++;\n  }\n}\n\nconst simulatedSpendUsd = simulatedSpendMicros / 1e6;\nconst costPerRecoveredUsd = recoveredValid > 0\n  ? Math.round(simulatedSpendMicros / recoveredValid) / 1e6\n  : null;\n\nconst slackPreviewLines = [\n  '[DRY-RUN PREVIEW] InboxFound Catch-All Rescue Digest (run: ' + plan.run_tag + ')',\n  '• Rows Scanned: ' + plan.total_rows_scanned + ' | Catch-All Candidates Selected: ' + plan.candidates_selected,\n  '• Recovered Valid (Synced to Notion): ' + recoveredValid + ' (' + profileLinkedCount + ' profile_linked)',\n  '• Hard Bounces Prevented (Invalid): ' + invalidBouncesPrevented,\n  '• $0 Still-Unresolved Catch-Alls (Manual Review): ' + unresolvedZeroCost,\n  '• Pre-Spend Skipped ($0.00): ' + plan.pre_spend_skipped_count + ' (other status: ' + plan.skipped.other_status + ', already checked: ' + plan.skipped.already_checked + ', dupes: ' + plan.skipped.duplicate + ', syntax: ' + plan.skipped.syntax_error + ', disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ')',\n  '• Simulated Spend: $' + simulatedSpendUsd.toFixed(4) + ' (max ceiling: $' + Number(plan.max_spend_usd).toFixed(4) + ') | Cost / Recovered: ' + (costPerRecoveredUsd !== null ? '$' + costPerRecoveredUsd.toFixed(4) : 'N/A'),\n  '• External API Calls: 0 (set live: true after connecting credentials & IDs)',\n];\n\n// Strictly PII-free dry-run summary: zero email addresses or personal names.\nreturn [{\n  json: {\n    dry_run: true,\n    run_tag: plan.run_tag,\n    api_calls_made: 0,\n    sheets_updated: false,\n    notion_pages_created: 0,\n    slack_posted: false,\n    total_rows_scanned: plan.total_rows_scanned,\n    eligible_total: plan.eligible_total,\n    candidates_selected: plan.candidates_selected,\n    remaining_backlog: plan.remaining_backlog,\n    pre_spend_skipped_count: plan.pre_spend_skipped_count,\n    skipped_breakdown: plan.skipped,\n    verdicts: {\n      recovered_valid: recoveredValid,\n      profile_linked: profileLinkedCount,\n      invalid_bounces_prevented: invalidBouncesPrevented,\n      unresolved_zero_cost: unresolvedZeroCost,\n    },\n    estimated_max_spend_usd: plan.max_spend_usd,\n    simulated_spend_usd: simulatedSpendUsd,\n    cost_per_recovered_usd: costPerRecoveredUsd,\n    slack_digest_preview: slackPreviewLines.join('\\n'),\n  },\n}];"
+      },
+      "id": "b2c3d4e5-2010-4b2c-9d3e-f4a5b6c7d810",
+      "name": "Simulate dry-run rescue outcomes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://inboxfound.com/api/v1/account",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "b2c3d4e5-2011-4b2c-9d3e-f4a5b6c7d811",
+      "name": "Check InboxFound account & balance",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2176,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const account = $input.first().json || {};\nconst plan = $('Filter catch-all candidates').first().json;\nconst scopes = Array.isArray(account.scopes) ? account.scopes : [];\nconst hasVerifyScope = scopes.includes('verify');\n\nconst verifyRateMicros = Number(account.rates?.verifyMicros);\nconst rateMatchesExpected = Number.isSafeInteger(verifyRateMicros) && verifyRateMicros === 2000;\nconst effectiveRateMicros = Number.isSafeInteger(verifyRateMicros) && verifyRateMicros > 0 ? verifyRateMicros : 2000;\n\nconst availableMicros = Number(account.availableMicros);\nconst balanceValid = Number.isFinite(availableMicros) && availableMicros >= 0;\n\nconst batchCount = Number(plan.candidates_selected || 0);\nconst batchSizeValid = Number.isInteger(batchCount) && batchCount >= 1 && batchCount <= 20;\nconst worstCaseMicros = batchCount * effectiveRateMicros;\nconst sufficientBalance = balanceValid && availableMicros >= worstCaseMicros;\n\nconst issues = [];\nif (!hasVerifyScope) {\n  issues.push('API key is missing required verify scope (create a verify-scoped key at https://inboxfound.com/app/keys).');\n}\nif (!rateMatchesExpected) {\n  issues.push('Unexpected InboxFound verify rate (expected $0.002 / 2000 micros per definite verdict).');\n}\nif (!balanceValid) {\n  issues.push('Invalid InboxFound account balance response.');\n} else if (!sufficientBalance) {\n  issues.push('Available credit balance is below worst-case batch cost (top up at https://inboxfound.com/app/billing).');\n}\nif (!batchSizeValid) {\n  issues.push('Expected between 1 and 20 candidates per verify batch.');\n}\n\nconst canProceed = issues.length === 0;\nconst availableUsd = balanceValid ? Math.round(availableMicros) / 1e6 : 0;\nconst worstCaseUsd = Math.round(worstCaseMicros) / 1e6;\nconst shortfallUsd = balanceValid && !sufficientBalance ? Math.round(worstCaseMicros - availableMicros) / 1e6 : 0;\n\nconst warningReason = !hasVerifyScope\n  ? 'Missing Verify Scope'\n  : !rateMatchesExpected\n    ? 'Verify Rate Mismatch'\n    : !sufficientBalance\n      ? 'Low Credit Balance'\n      : 'Preflight Validation Failed';\n\nconst warningSlackText = [\n  ':warning: *InboxFound Catch-All Rescue Paused — ' + warningReason + '*',\n  '• Run Tag: `' + plan.run_tag + '`',\n  '• Selected Candidates: ' + batchCount + ' (worst-case cost: *$' + worstCaseUsd.toFixed(4) + '* at $0.002/verify, $0 on unresolved)',\n  '• Available Balance: *$' + availableUsd.toFixed(4) + '*' + (shortfallUsd > 0 ? ' (shortfall: $' + shortfallUsd.toFixed(4) + ')' : ''),\n  '• Issues: ' + issues.join(' '),\n  '• Jobs Admitted: 0 (no charges incurred — keep runTag unchanged when retrying).',\n].join('\\n');\n\nreturn [{\n  json: {\n    can_proceed: canProceed,\n    has_verify_scope: hasVerifyScope,\n    rate_matches_expected: rateMatchesExpected,\n    sufficient_balance: sufficientBalance,\n    verify_rate_micros: effectiveRateMicros,\n    available_micros: balanceValid ? availableMicros : null,\n    available_usd: availableUsd,\n    worst_case_micros: worstCaseMicros,\n    worst_case_usd: worstCaseUsd,\n    shortfall_usd: shortfallUsd,\n    issues,\n    run_tag: plan.run_tag,\n    preflight_warning_slack_text: warningSlackText,\n  },\n}];"
+      },
+      "id": "b2c3d4e5-2012-4b2c-9d3e-f4a5b6c7d812",
+      "name": "Validate verify scope & budget",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3d4e5f6-3003-4c3d-ae4f-a5b6c7d8e903",
+              "leftValue": "={{ $json.can_proceed === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2013-4b2c-9d3e-f4a5b6c7d813",
+      "name": "Preflight checks passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2656,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure rescue settings').first().json.slackChannelId }}"
+        },
+        "text": "={{ $json.preflight_warning_slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "b2c3d4e5-2014-4b2c-9d3e-f4a5b6c7d814",
+      "name": "Alert Slack on preflight guard",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2896,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Filter catch-all candidates').first().json;\nconst selected = Array.isArray(plan.selected) ? plan.selected : [];\nif (!selected.length || selected.length > 20) {\n  throw new Error('Expected between 1 and 20 catch-all candidates to hash.');\n}\nreturn selected.map((lead) => ({\n  json: {\n    ...lead,\n    hash_input: plan.run_tag + ':' + lead.email + ':verify',\n  },\n}));"
+      },
+      "id": "b2c3d4e5-2015-4b2c-9d3e-f4a5b6c7d815",
+      "name": "Expand candidates for key hashing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.hash_input }}",
+        "dataPropertyName": "idempotency_hash",
+        "encoding": "hex"
+      },
+      "id": "b2c3d4e5-2016-4b2c-9d3e-f4a5b6c7d816",
+      "name": "Hash deterministic retry keys",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        3440,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst KEY_RE = /^[a-zA-Z0-9_-]{16,100}$/;\nif (!rows.length || rows.length > 20) {\n  throw new Error('Expected between 1 and 20 hashed candidates.');\n}\nconst jobs = [];\nconst leads = [];\nfor (const row of rows) {\n  const hash = String(row.idempotency_hash ?? '').trim().toLowerCase();\n  if (!/^[a-f0-9]{64}$/.test(hash)) {\n    throw new Error('Missing SHA-256 idempotency_hash from Crypto node.');\n  }\n  const key = 'rescue_' + hash;\n  if (!KEY_RE.test(key)) {\n    throw new Error('Invalid idempotency key format.');\n  }\n  jobs.push({ email: row.email, key });\n  leads.push({ ...row, idempotency_key: key });\n}\nreturn [{ json: { jobs, leads } }];"
+      },
+      "id": "b2c3d4e5-2017-4b2c-9d3e-f4a5b6c7d817",
+      "name": "Build verify batch payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3680,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/verify/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { jobs: $json.jobs } }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "b2c3d4e5-2018-4b2c-9d3e-f4a5b6c7d818",
+      "name": "Submit catch-all verify batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3920,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure rescue settings').first().json;\nconst maxPollRounds = Number(settings.maxPollRounds ?? 30);\nconst payload = $('Build verify batch payload').first().json;\nconst request = payload.jobs || [];\nconst leads = payload.leads || [];\nconst admitted = $('Submit catch-all verify batch').first().json.results || [];\n\nif (admitted.length !== request.length || admitted.some((r, i) => r.key !== request[i].key)) {\n  throw new Error('Unexpected verify batch response alignment. No Sheet or Notion records will be modified.');\n}\n\nconst fresh = $runIndex === 0\n  ? []\n  : (Array.isArray($input.first().json?.jobs) ? $input.first().json.jobs : []);\nconst matched = new Map(fresh.map((job) => [job.id, job]));\n\nconst ids = [];\nconst records = [];\n\nfor (let i = 0; i < admitted.length; i++) {\n  const entry = admitted[i];\n  const req = request[i];\n  const lead = leads[i];\n  if (entry.error && !entry.job) {\n    records.push({\n      ...lead,\n      job_id: null,\n      inboxfound_status: entry.error === 'invalid_email' ? 'check_input' : 'retry',\n      inboxfound_reason: String(entry.error),\n      inboxfound_provider: '',\n      charged_micros: 0,\n      inboxfound_usd: 0,\n    });\n    continue;\n  }\n\n  const id = entry.job?.id;\n  const job = $runIndex === 0 ? entry.job : matched.get(id);\n  const reqEmailNorm = String(req.email || '').trim().toLowerCase();\n  const entryEmailNorm = String(entry.email || '').trim().toLowerCase();\n  const resultEmailNorm = job?.result?.email ? String(job.result.email).trim().toLowerCase() : '';\n\n  if (\n    !id ||\n    !job ||\n    job.id !== id ||\n    job.operation !== 'verify' ||\n    entryEmailNorm !== reqEmailNorm ||\n    (resultEmailNorm && resultEmailNorm !== reqEmailNorm)\n  ) {\n    throw new Error('Verify job identity mismatch. No Sheet or Notion records will be modified.');\n  }\n\n  ids.push(id);\n  let status = job.execution_state;\n  if (['queued', 'running'].includes(status)) {\n    status = 'pending';\n  } else if (status === 'complete') {\n    const verdict = job.result?.status;\n    status = ['valid', 'invalid', 'catch_all', 'unknown'].includes(verdict) ? verdict : 'unknown';\n  } else if (!['incomplete', 'review'].includes(status)) {\n    throw new Error('Unexpected verify job execution_state.');\n  }\n\n  const cost = job.charged_micros;\n  if (!Number.isSafeInteger(cost) || cost < 0 || cost > 2000) {\n    throw new Error('Unexpected verify job cost.');\n  }\n\n  records.push({\n    ...lead,\n    job_id: id,\n    inboxfound_status: status,\n    inboxfound_reason: String(job.result?.reason ?? ''),\n    inboxfound_provider: String(job.result?.provider ?? ''),\n    charged_micros: cost,\n    inboxfound_usd: cost / 1e6,\n  });\n}\n\nif (ids.length > 20) {\n  throw new Error('Poll batch exceeded 20 job IDs.');\n}\n\n// Poll all admitted job IDs in a single POST /api/v1/jobs/batch call up to maxPollRounds (default 30).\n// Never submit a second verification job on timeout.\nconst poll = records.some((r) => r.inboxfound_status === 'pending') && $runIndex < maxPollRounds;\nreturn [{ json: { poll, ids, poll_round: $runIndex, max_poll_rounds: maxPollRounds, records } }];"
+      },
+      "id": "b2c3d4e5-2019-4b2c-9d3e-f4a5b6c7d819",
+      "name": "Match jobs & check poll status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4224,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3d4e5f6-3004-4c3d-ae4f-a5b6c7d8e904",
+              "leftValue": "={{ $json.poll === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2020-4b2c-9d3e-f4a5b6c7d820",
+      "name": "Still polling verification jobs?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4464,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "id": "b2c3d4e5-2021-4b2c-9d3e-f4a5b6c7d821",
+      "name": "Wait five seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4464,
+        80
+      ],
+      "webhookId": "d4e5f6a7-4001-4d4e-bf5a-b6c7d8e9f001"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/jobs/batch",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { ids: $json.ids } }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "b2c3d4e5-2022-4b2c-9d3e-f4a5b6c7d822",
+      "name": "Poll InboxFound job batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4224,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure rescue settings').first().json;\nconst records = $input.first().json.records || [];\nconst sanitizeCell = (v) => String(v ?? '').trim().replace(/^[=+\\-@]+/, '');\n\nreturn records.map((row) => {\n  const st = String(row.inboxfound_status || 'unknown');\n  let routeBucket = 'retry_pending';\n  if (st === 'valid') {\n    routeBucket = 'recovered_valid';\n  } else if (st === 'invalid') {\n    routeBucket = 'invalid_suppression';\n  } else if (st === 'catch_all' || st === 'unknown') {\n    routeBucket = 'unresolved_review';\n  }\n\n  return {\n    json: {\n      ...row,\n      route_bucket: routeBucket,\n      inboxfound_reason: sanitizeCell(row.inboxfound_reason),\n      inboxfound_provider: sanitizeCell(row.inboxfound_provider),\n      run_tag: settings.runTag,\n    },\n  };\n});"
+      },
+      "id": "b2c3d4e5-2023-4b2c-9d3e-f4a5b6c7d823",
+      "name": "Classify rescue verdicts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4768,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c3d4e5f6-3005-4c3d-ae4f-a5b6c7d8e905",
+                    "leftValue": "={{ $json.route_bucket }}",
+                    "rightValue": "recovered_valid",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Recovered Valid"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c3d4e5f6-3006-4c3d-ae4f-a5b6c7d8e906",
+                    "leftValue": "={{ $json.route_bucket }}",
+                    "rightValue": "invalid_suppression",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invalid Bounce"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c3d4e5f6-3007-4c3d-ae4f-a5b6c7d8e907",
+                    "leftValue": "={{ $json.route_bucket }}",
+                    "rightValue": "unresolved_review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "$0 Unresolved Catch-All"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extraOutput",
+          "renameFallbackOutput": "Retry / Pending"
+        }
+      },
+      "id": "b2c3d4e5-2024-4b2c-9d3e-f4a5b6c7d824",
+      "name": "Route 3-way rescue verdicts",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        5008,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nconst plan = $('Filter catch-all candidates').first().json;\n\nlet recoveredValid = 0;\nlet profileLinkedCount = 0;\nlet invalidBouncesPrevented = 0;\nlet unresolvedZeroCost = 0;\nlet retryOrPending = 0;\nlet totalSpendMicros = 0;\n\nfor (const row of rows) {\n  const cost = Number.isSafeInteger(row.charged_micros)\n    ? row.charged_micros\n    : Math.round(Number(row.inboxfound_usd || 0) * 1e6);\n  totalSpendMicros += cost;\n\n  if (row.inboxfound_status === 'valid') {\n    recoveredValid++;\n    if (String(row.inboxfound_reason || '').toLowerCase() === 'profile_linked') {\n      profileLinkedCount++;\n    }\n  } else if (row.inboxfound_status === 'invalid') {\n    invalidBouncesPrevented++;\n  } else if (row.inboxfound_status === 'catch_all' || row.inboxfound_status === 'unknown') {\n    unresolvedZeroCost++;\n  } else {\n    retryOrPending++;\n  }\n}\n\nconst totalSpendUsd = totalSpendMicros / 1e6;\nconst costPerRecoveredUsd = recoveredValid > 0\n  ? Math.round(totalSpendMicros / recoveredValid) / 1e6\n  : null;\n\nconst slackLines = [\n  ':white_check_mark: *InboxFound Catch-All Rescue ROI Digest* (`' + plan.run_tag + '`)',\n  '• *Rows Scanned:* ' + plan.total_rows_scanned + ' | *Catch-All Candidates Selected:* ' + plan.candidates_selected,\n  '• *Recovered Valid (Synced to Notion):* ' + recoveredValid + ' (' + profileLinkedCount + ' `profile_linked`)',\n  '• *Hard Bounces Prevented (`invalid`):* ' + invalidBouncesPrevented,\n  '• *$0 Still-Unresolved Catch-Alls:* ' + unresolvedZeroCost + ' | *Pending / Retry / Review:* ' + retryOrPending,\n  '• *Pre-Spend Skipped ($0.00):* ' + plan.pre_spend_skipped_count + ' (other status: ' + plan.skipped.other_status + ', already checked: ' + plan.skipped.already_checked + ', dupes: ' + plan.skipped.duplicate + ', syntax: ' + plan.skipped.syntax_error + ', disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ')',\n  '• *Exact Batch Spend:* $' + totalSpendUsd.toFixed(4) + ' | *Cost / Recovered Address:* ' + (costPerRecoveredUsd !== null ? '$' + costPerRecoveredUsd.toFixed(4) : 'N/A'),\n  '• *Remaining Eligible Backlog:* ' + plan.remaining_backlog,\n];\n\n// Strictly PII-free digest: zero emails or contact names.\nreturn [{\n  json: {\n    run_tag: plan.run_tag,\n    total_rows_scanned: plan.total_rows_scanned,\n    candidates_selected: plan.candidates_selected,\n    batch_size: rows.length,\n    recovered_valid_count: recoveredValid,\n    profile_linked_count: profileLinkedCount,\n    invalid_bounces_prevented: invalidBouncesPrevented,\n    unresolved_zero_cost_count: unresolvedZeroCost,\n    retry_or_pending_count: retryOrPending,\n    pre_spend_skipped_count: plan.pre_spend_skipped_count,\n    skipped_breakdown: plan.skipped,\n    remaining_backlog: plan.remaining_backlog,\n    total_spend_micros: totalSpendMicros,\n    total_spend_usd: totalSpendUsd,\n    cost_per_recovered_usd: costPerRecoveredUsd,\n    slack_text: slackLines.join('\\n'),\n  },\n}];"
+      },
+      "id": "b2c3d4e5-2025-4b2c-9d3e-f4a5b6c7d825",
+      "name": "Build Slack ROI digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4768,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure rescue settings').first().json.slackChannelId }}"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "b2c3d4e5-2026-4b2c-9d3e-f4a5b6c7d826",
+      "name": "Post ROI digest to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        5008,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nreturn rows\n  .filter((row) => String(row.original_email || row.email || '').trim().length > 0)\n  .map((row) => ({\n    json: {\n      email: row.original_email || row.email,\n      inboxfound_status: row.inboxfound_status,\n      inboxfound_reason: row.inboxfound_reason || '',\n      inboxfound_provider: row.inboxfound_provider || '',\n      inboxfound_usd: row.inboxfound_usd,\n    },\n  }));"
+      },
+      "id": "b2c3d4e5-2027-4b2c-9d3e-f4a5b6c7d827",
+      "name": "Prepare Sheet RAW write-back",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5312,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure rescue settings').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Configure rescue settings').first().json.sheetTab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW",
+          "handlingExtraData": "insertInNewColumn"
+        }
+      },
+      "id": "b2c3d4e5-2028-4b2c-9d3e-f4a5b6c7d828",
+      "name": "Update verdicts in Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5552,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure rescue settings').first().json.notionDatabaseId }}"
+        },
+        "title": "={{ $json.full_name || $json.company || $json.email }}",
+        "simple": true,
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Email|email",
+              "emailValue": "={{ $json.email }}"
+            },
+            {
+              "key": "Company|rich_text",
+              "richText": false,
+              "textContent": "={{ $json.company || $json.domain || '' }}"
+            },
+            {
+              "key": "Verification Status|select",
+              "selectValue": "={{ $json.inboxfound_status }}"
+            },
+            {
+              "key": "Verification Reason|rich_text",
+              "richText": false,
+              "textContent": "={{ $json.inboxfound_reason || 'verified' }}"
+            },
+            {
+              "key": "Mail Provider|rich_text",
+              "richText": false,
+              "textContent": "={{ $json.inboxfound_provider || 'unknown' }}"
+            },
+            {
+              "key": "Verification Cost USD|number",
+              "numberValue": "={{ $json.inboxfound_usd }}"
+            },
+            {
+              "key": "Run Tag|rich_text",
+              "richText": false,
+              "textContent": "={{ $json.run_tag }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-2029-4b2c-9d3e-f4a5b6c7d829",
+      "name": "Sync rescued lead to Notion CRM",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        5424,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nreturn rows.map((row) => ({\n  json: {\n    email: row.email,\n    full_name: row.full_name || '',\n    company: row.company || '',\n    domain: row.domain || '',\n    inboxfound_status: row.inboxfound_status,\n    inboxfound_reason: row.inboxfound_reason || 'recipient_rejected',\n    inboxfound_provider: row.inboxfound_provider || '',\n    inboxfound_usd: row.inboxfound_usd,\n    run_tag: row.run_tag,\n  },\n}));"
+      },
+      "id": "b2c3d4e5-2030-4b2c-9d3e-f4a5b6c7d830",
+      "name": "Prepare suppression bucket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5312,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure rescue settings').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Configure rescue settings').first().json.suppressedTab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "b2c3d4e5-2031-4b2c-9d3e-f4a5b6c7d831",
+      "name": "Append invalids to suppression tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5552,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nreturn rows.map((row) => ({\n  json: {\n    email: row.email,\n    full_name: row.full_name || '',\n    company: row.company || '',\n    domain: row.domain || '',\n    inboxfound_status: row.inboxfound_status,\n    inboxfound_reason: row.inboxfound_reason || 'catch_all_domain',\n    inboxfound_provider: row.inboxfound_provider || '',\n    inboxfound_usd: row.inboxfound_usd,\n    run_tag: row.run_tag,\n  },\n}));"
+      },
+      "id": "b2c3d4e5-2032-4b2c-9d3e-f4a5b6c7d832",
+      "name": "Prepare manual-review bucket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5312,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure rescue settings').first().json.sheetId.trim() }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Configure rescue settings').first().json.reviewTab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "b2c3d4e5-2033-4b2c-9d3e-f4a5b6c7d833",
+      "name": "Append $0 catch-alls to review tab",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        5552,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nconst counts = { pending: 0, incomplete: 0, review: 0, retry: 0, check_input: 0 };\nfor (const row of rows) {\n  const st = String(row.inboxfound_status || 'retry');\n  if (st in counts) counts[st]++;\n  else counts.retry++;\n}\nconst runTag = rows[0]?.run_tag || $('Configure rescue settings').first().json.runTag;\nreturn [{\n  json: {\n    retry_queue_total: rows.length,\n    counts,\n    run_tag: runTag,\n    guidance: 'Keep runTag \"' + runTag + '\" unchanged on your next run so InboxFound replays admitted jobs at $0.00.',\n  },\n}];"
+      },
+      "id": "b2c3d4e5-2034-4b2c-9d3e-f4a5b6c7d834",
+      "name": "Log pending & retry summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5424,
+        1504
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b2c3d4e5-2035-4b2c-9d3e-f4a5b6c7d835",
+      "name": "Capture workflow errors",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        5856,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json || {};\nconst tokenRe = new RegExp('\\\\b(a' + 'k_|s' + 'k-|xo' + 'x[baprs]-|ntn_|secret_)[A-Za-z0-9._-]+', 'gi');\nconst emailRe = new RegExp('[A-Za-z0-9._%+-]+' + String.fromCharCode(64) + '[A-Za-z0-9.-]+\\\\.[A-Za-z]{2,}', 'g');\nconst redact = (value) => String(value ?? '')\n  .replace(/Bearer\\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')\n  .replace(tokenRe, '[redacted-token]')\n  .replace(emailRe, '[redacted-email]')\n  .slice(0, 400);\n\nconst workflowName = redact(payload.workflow?.name || 'InboxFound Catch-All Rescue Workflow');\nconst executionId = redact(payload.execution?.id || 'unknown');\nconst lastNode = redact(payload.execution?.lastNodeExecuted || 'unknown');\nconst errMessage = redact(payload.execution?.error?.message || payload.message || 'Unhandled workflow error');\n\nconst slackErrorText = [\n  ':rotating_light: *Workflow Error Alert — ' + workflowName + '*',\n  '• Failed Node: `' + lastNode + '`',\n  '• Execution ID: `' + executionId + '`',\n  '• Error: ' + errMessage,\n  '• Safe Retry Tip: Keep your `runTag` unchanged when re-running so admitted InboxFound jobs replay at $0.00.',\n].join('\\n');\n\nreturn [{\n  json: {\n    workflow_name: workflowName,\n    execution_id: executionId,\n    failed_node: lastNode,\n    sanitized_error: errMessage,\n    slack_error_text: slackErrorText,\n  },\n}];"
+      },
+      "id": "b2c3d4e5-2036-4b2c-9d3e-f4a5b6c7d836",
+      "name": "Redact error payload for Slack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6096,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SLACK_CHANNEL_ID"
+        },
+        "text": "={{ $json.slack_error_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": true
+        }
+      },
+      "id": "b2c3d4e5-2037-4b2c-9d3e-f4a5b6c7d837",
+      "name": "Alert Slack on workflow error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        6336,
+        640
+      ]
+    }
+  ],
+  "connections": {
+    "Run on daily schedule": {
+      "main": [
+        [
+          {
+            "node": "Configure rescue settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Configure rescue settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure rescue settings": {
+      "main": [
+        [
+          {
+            "node": "Run in live mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run in live mode?": {
+      "main": [
+        [
+          {
+            "node": "Validate live sheet settings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load synthetic sample rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate live sheet settings": {
+      "main": [
+        [
+          {
+            "node": "Read catch-all Sheet rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read catch-all Sheet rows": {
+      "main": [
+        [
+          {
+            "node": "Filter catch-all candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load synthetic sample rows": {
+      "main": [
+        [
+          {
+            "node": "Filter catch-all candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter catch-all candidates": {
+      "main": [
+        [
+          {
+            "node": "Run live InboxFound verify?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run live InboxFound verify?": {
+      "main": [
+        [
+          {
+            "node": "Check InboxFound account & balance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Simulate dry-run rescue outcomes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check InboxFound account & balance": {
+      "main": [
+        [
+          {
+            "node": "Validate verify scope & budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate verify scope & budget": {
+      "main": [
+        [
+          {
+            "node": "Preflight checks passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preflight checks passed?": {
+      "main": [
+        [
+          {
+            "node": "Expand candidates for key hashing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Slack on preflight guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand candidates for key hashing": {
+      "main": [
+        [
+          {
+            "node": "Hash deterministic retry keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash deterministic retry keys": {
+      "main": [
+        [
+          {
+            "node": "Build verify batch payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build verify batch payload": {
+      "main": [
+        [
+          {
+            "node": "Submit catch-all verify batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit catch-all verify batch": {
+      "main": [
+        [
+          {
+            "node": "Match jobs & check poll status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match jobs & check poll status": {
+      "main": [
+        [
+          {
+            "node": "Still polling verification jobs?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still polling verification jobs?": {
+      "main": [
+        [
+          {
+            "node": "Wait five seconds",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify rescue verdicts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait five seconds": {
+      "main": [
+        [
+          {
+            "node": "Poll InboxFound job batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll InboxFound job batch": {
+      "main": [
+        [
+          {
+            "node": "Match jobs & check poll status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify rescue verdicts": {
+      "main": [
+        [
+          {
+            "node": "Prepare Sheet RAW write-back",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Route 3-way rescue verdicts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build Slack ROI digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Sheet RAW write-back": {
+      "main": [
+        [
+          {
+            "node": "Update verdicts in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route 3-way rescue verdicts": {
+      "main": [
+        [
+          {
+            "node": "Sync rescued lead to Notion CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare suppression bucket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare manual-review bucket",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log pending & retry summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare suppression bucket": {
+      "main": [
+        [
+          {
+            "node": "Append invalids to suppression tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare manual-review bucket": {
+      "main": [
+        [
+          {
+            "node": "Append $0 catch-alls to review tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack ROI digest": {
+      "main": [
+        [
+          {
+            "node": "Post ROI digest to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Capture workflow errors": {
+      "main": [
+        [
+          {
+            "node": "Redact error payload for Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redact error payload for Slack": {
+      "main": [
+        [
+          {
+            "node": "Alert Slack on workflow error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

@@ -6,7 +6,7 @@ Zero-install workflows built exclusively with built-in n8n nodes (`n8n-nodes-bas
 
 ## Flagship: Qualify HubSpot & Google Sheets Leads with Catch-All Verification, AI Drafts & Slack Alerts
 
-[View the JSON](./hubspot-sheets-slack-catchall-lead-pipeline.json)
+[Use on n8n.io (#25017)](https://n8n.io/workflows/25017-qualify-b2b-leads-in-hubspot-and-google-sheets-with-inboxfound-openai-and-slack/) · [View the JSON](./hubspot-sheets-slack-catchall-lead-pipeline.json)
 
 A production multi-system RevOps pipeline integrating **6 popular systems** — **Daily Schedule + Manual Triggers**, **HubSpot**, **Google Sheets**, **InboxFound REST API**, **OpenAI + Gmail Drafts**, and **Slack + Error Trigger**:
 
@@ -19,6 +19,22 @@ A production multi-system RevOps pipeline integrating **6 popular systems** — 
 ### Try the flagship dry-run (0 credentials, $0.00)
 
 Import `hubspot-sheets-slack-catchall-lead-pipeline.json` (**Import from File**) and click **Execute workflow** with the default `live: false`. Eight synthetic RFC 2606 leads run through hygiene filtering and simulate all 4 verdict categories with zero external requests. To go live, sign up at [inboxfound.com](https://inboxfound.com) (`$0.25` free signup credit — `$0.008/find`, `$0.002/verify`, `$0` on unresolved catch-alls, no card required), attach a **Header Auth** credential (`Authorization: Bearer YOUR_API_KEY`) to all 4 InboxFound HTTP Request nodes, connect HubSpot/Google Sheets/Slack (and optional OpenAI + Gmail), update **Configure pipeline settings**, and set `live: true`.
+
+---
+
+## Real-Time Inbound Webhook → InboxFound + OpenAI ICP Scoring → Airtable & Slack
+
+[View the JSON](./webhook-airtable-openai-slack-lead-enrichment.json)
+
+Accepts live form/CRM webhook payloads (`POST /webhook/inboxfound-lead-intake`) or runs an instant zero-credential 5-lead dry-run (`live: false`). Normalizes URLs, strips disposable/role/consumer domains before spend, verifies account scope & balance via `GET /api/v1/account`, hashes SHA-256 idempotency keys, runs Find (`POST /api/v1/find?wait=true`) or Catch-All Verify (`POST /api/v1/verify?wait=true`) with bounded polling, optionally scores ICP fit with OpenAI, upserts into Airtable, posts PII-free Slack alerts (plus Error Trigger redaction), and responds to the webhook caller with structured JSON.
+
+---
+
+## Scheduled Google Sheets Catch-All Rescue → Notion CRM & Slack ROI Digest
+
+[View the JSON](./sheets-notion-slack-catchall-rescue.json)
+
+Runs on a schedule or manually (with a built-in zero-credential 8-row dry-run when `live: false`). Reads a Google Sheet of prior verifier results, filters **only** `catch_all`, `accept_all`, `risky`, or `unknown` rows (skipping decided rows, duplicates, disposable domains, and role inboxes locally at `$0.00`), verifies up to 20 rows via `POST /api/v1/verify/batch` + bounded `POST /api/v1/jobs/batch` polling, writes verdicts back to Sheets with `cellFormat: RAW`, syncs confirmed `valid` recoveries into Notion CRM, and posts a PII-free Slack ROI digest with exact USD spend and cost per recovered address.
 
 ---
 

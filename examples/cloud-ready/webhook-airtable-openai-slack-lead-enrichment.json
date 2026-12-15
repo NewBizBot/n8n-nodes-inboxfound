@@ -1,0 +1,1860 @@
+{
+  "name": "Enrich Inbound Webhook Leads with InboxFound, OpenAI ICP Scoring, Airtable & Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Enrich Inbound Webhook Leads with InboxFound, OpenAI ICP Scoring, Airtable & Slack\n\n### How it works\n\n1. Triggers via POST webhook or manual dry-run (`live: false`), generating five synthetic RFC 2606 leads with zero credentials or API calls.\n2. Normalizes company URLs to bare domains and rejects disposable domains, role prefixes, consumer webmail on Find, and malformed inputs before spend.\n3. Verifies InboxFound scopes and balance (`$0.008/find`, `$0.002/verify`, `$0` on unresolved catch-alls), alerts Slack on shortfalls, hashes SHA-256 `Idempotency-Key` headers, runs dual Find/Verify lanes, and caps async polling at 20 rounds.\n4. Optionally scores verified leads with OpenAI (`A`/`B`/`C` ICP tier), upserts MQLs, invalids, and `$0` catch-alls into Airtable, posts a PII-free Slack digest, and returns JSON to the webhook caller.\n\n### Setup steps\n\n- [ ] Click **Execute workflow** to run the built-in `$0.00` dry run (`live: false`).\n- [ ] Sign up at [inboxfound.com](https://inboxfound.com) (`$0.25` free credit, no card required) and create an API key with `find` and `verify` scopes.\n- [ ] Add a **Header Auth** credential (`Authorization: Bearer YOUR_API_KEY`) to all four InboxFound HTTP Request nodes.\n- [ ] Connect Airtable, Slack, and optional OpenAI credentials; update **Configure enrichment settings** (`airtableBaseId`, `airtableTableId`, `slackChannelId`) and **Alert Slack on workflow error**, then set `live` to `true`.\n\n### Customization\n\nBuilt with native HTTP Request nodes for zero-install portability — or swap them for the official Verified Community Node `n8n-nodes-inboxfound` on n8n Cloud. Toggle `enableOpenAiScoring`, tune `icpProfile` or `maxPollRounds`, and reuse `runTag` for `$0.00` idempotent replay.",
+        "height": 1120,
+        "width": 640
+      },
+      "id": "6492758f-3bd4-4348-ab80-8b2fe77f6b35",
+      "name": "Enrichment Overview & Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Receive webhook or manual dry-run\n\nAccepts POST leads at /webhook/inboxfound-lead-intake or runs manually. Edit Configure enrichment settings here and keep live false for a zero-spend dry run.",
+        "height": 512,
+        "width": 704,
+        "color": 7
+      },
+      "id": "2f4663a7-c988-4883-a33e-e9cd1d557463",
+      "name": "1. Receive webhook or manual dry-run",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Load leads & run pre-spend hygiene\n\nLoads five RFC 2606 dry-run leads or inbound webhook rows, normalizes URLs, filters disposable, role, and consumer Find rows before spend, and splits lanes.",
+        "height": 320,
+        "width": 704,
+        "color": 7
+      },
+      "id": "511dc246-c0d2-45f8-a4d0-9c557b27479a",
+      "name": "2. Load leads & run pre-spend hygiene",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        784,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Dry-run simulator ($0.00 preview)\n\nSimulates found, catch-all valid, invalid, and $0 unresolved verdicts at zero spend with no credentials, returning webhook JSON only when triggered via webhook.",
+        "height": 320,
+        "width": 704,
+        "color": 7
+      },
+      "id": "b0b02c51-a41a-4c12-af7e-f142f4001da0",
+      "name": "3. Dry-run simulator ($0.00 preview)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        784,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Verify InboxFound scopes & budget\n\nCalls GET /api/v1/account to verify find and verify scopes plus availableMicros before spend. Shortfalls or missing scopes route cleanly to Slack and webhook JSON.",
+        "height": 512,
+        "width": 1184,
+        "color": 7
+      },
+      "id": "03ff0d6a-4c48-481b-a157-09de5919fe81",
+      "name": "4. Verify InboxFound scopes & budget",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Hash SHA-256 idempotency keys\n\nHashes deterministic runTag:leadKey:operation keys with SHA-256 so retries replay at $0.00, attaches the Idempotency-Key header, and splits Find vs. Verify lanes.",
+        "height": 320,
+        "width": 944,
+        "color": 7
+      },
+      "id": "a8c06d47-dff8-47ff-a405-2b44326badd9",
+      "name": "5. Hash SHA-256 idempotency keys",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2832,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. Run dual-lane Find & Verify APIs\n\nSubmits Lane A Find ($0.008 on found) and Lane B Verify ($0.002 on valid/invalid, $0 unresolved) with Idempotency-Key headers, then pairs responses with leads.",
+        "height": 512,
+        "width": 704,
+        "color": 7
+      },
+      "id": "e096bcce-5a09-4c63-a072-83b4fd792958",
+      "name": "6. Run dual-lane Find & Verify APIs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3856,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 7. Poll async jobs until settled\n\nPolls slow jobs every 5s while queued or running, capped at maxPollRounds (20), stopping immediately on complete, incomplete, or review.",
+        "height": 544,
+        "width": 464,
+        "color": 7
+      },
+      "id": "599103e6-4910-4a9c-a0a1-90ecb9b261ca",
+      "name": "7. Poll async jobs until settled",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4640,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 8. Classify & route 4-way verdicts\n\nClassifies settled jobs into verified, invalid, $0 unresolved catch-all, or retry, fanning out to Airtable, OpenAI, and Slack.",
+        "height": 352,
+        "width": 464,
+        "color": 7
+      },
+      "id": "95c5d018-f6dc-4990-a4cd-fc3fbcbc6e78",
+      "name": "8. Classify & route 4-way verdicts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5184,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 9. Post Slack digest & webhook JSON\n\nPosts a PII-free enrichment and spend digest to Slack and returns structured JSON when invoked via webhook.",
+        "height": 512,
+        "width": 464,
+        "color": 7
+      },
+      "id": "9fe038f0-5415-49a2-aac3-a38e50abf701",
+      "name": "9. Post Slack digest & webhook JSON",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5184,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 10. Score ICP with OpenAI & upsert MQLs\n\nOptionally scores confirmed found/valid leads into A/B/C ICP tiers with OpenAI (never sends email) and upserts Verified MQL records into Airtable.",
+        "height": 512,
+        "width": 944,
+        "color": 7
+      },
+      "id": "a88242aa-2274-4b1f-a3e7-28c99dd35a18",
+      "name": "10. Score ICP with OpenAI & upsert MQLs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5728,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 11. Suppress invalids in Airtable\n\nUpserts confirmed invalid or not_found leads as Suppressed Invalid in Airtable to protect sender reputation.",
+        "height": 320,
+        "width": 416,
+        "color": 7
+      },
+      "id": "3b2ea198-c17c-401d-a5bb-db5c4ee79a5b",
+      "name": "11. Suppress invalids in Airtable",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5728,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 12. Queue $0 catch-alls in Airtable\n\nUpserts $0.00 unresolved catch-all and unknown leads into Airtable as Manual Review ($0 Catch-All) for follow-up.",
+        "height": 320,
+        "width": 416,
+        "color": 7
+      },
+      "id": "a6e6bec6-59d6-4249-a004-4a6b27e77013",
+      "name": "12. Queue $0 catch-alls in Airtable",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5728,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 13. Log pending & retry queue\n\nLogs PII-free counts for incomplete, review, or poll-capped jobs so you can replay with the same runTag at $0.00.",
+        "height": 320,
+        "width": 416,
+        "color": 7
+      },
+      "id": "2962d284-69d7-4497-ae35-38c07145dfe1",
+      "name": "13. Log pending & retry queue",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5728,
+        1136
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 14. Capture & redact workflow errors\n\nListens for unhandled execution failures via Error Trigger, strips emails and API tokens, and posts a sanitized Slack ops alert.",
+        "height": 320,
+        "width": 704,
+        "color": 7
+      },
+      "id": "e9ae44b7-95f1-47ef-aa8b-1547e01b1e8a",
+      "name": "14. Capture & redact workflow errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6224,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inboxfound-lead-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "531b9729-5a85-4eb5-adc1-457ef128f283",
+      "name": "Receive inbound lead webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        64,
+        240
+      ],
+      "webhookId": "acc3cee9-3863-44ef-a868-b48913e40341"
+    },
+    {
+      "parameters": {},
+      "id": "11344f79-0199-4d44-a3de-5acbb4258def",
+      "name": "Run manual dry-run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        64,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first()?.json || {};\nconst body = raw.body !== undefined ? raw.body : raw;\nlet leads = [];\nif (Array.isArray(body)) {\n  leads = body.filter((entry) => entry && typeof entry === 'object');\n} else if (body && typeof body === 'object' && Array.isArray(body.leads)) {\n  leads = body.leads.filter((entry) => entry && typeof entry === 'object');\n} else if (body && typeof body === 'object' && Object.keys(body).length > 0) {\n  const hasLeadSignal = ['email', 'name', 'full_name', 'first_name', 'domain', 'website', 'company'].some(\n    (key) => body[key] !== undefined && String(body[key] ?? '').trim().length > 0,\n  );\n  if (hasLeadSignal) {\n    leads = [body];\n  }\n}\nreturn [{\n  json: {\n    _triggerSource: 'webhook',\n    _webhookLeads: leads,\n  },\n}];"
+      },
+      "id": "7598d7e9-8f25-445d-a81a-37f908e69624",
+      "name": "Normalize webhook intake",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"_triggerSource\": \"manual\",\n  \"_webhookLeads\": []\n}",
+        "options": {}
+      },
+      "id": "3c4c8a83-7a55-45f0-ab84-e1550265baaf",
+      "name": "Tag manual dry-run trigger",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        304,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"live\": false,\n  \"enableOpenAiScoring\": false,\n  \"airtableBaseId\": \"YOUR_AIRTABLE_BASE_ID\",\n  \"airtableTableId\": \"YOUR_AIRTABLE_TABLE_ID\",\n  \"slackChannelId\": \"YOUR_SLACK_CHANNEL_ID\",\n  \"runTag\": \"inbound-v1\",\n  \"maxPollRounds\": 20,\n  \"icpProfile\": \"B2B SaaS and technology companies with 25-1000 employees; target titles in Revenue Operations, Sales, Growth, Demand Gen, or Executive Leadership\"\n}",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "bd5907da-86f9-484a-aaf6-53e9a47cd857",
+      "name": "Configure enrichment settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        544,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $input.first()?.json || {};\nif (typeof cfg.live !== 'boolean') {\n  throw new Error('Configure enrichment settings.live must be a boolean (true or false).');\n}\nconst inbound = Array.isArray(cfg._webhookLeads) ? cfg._webhookLeads : [];\n\nif (cfg.live === true) {\n  if (inbound.length === 0) {\n    throw new Error('Live mode requires at least one lead in the webhook POST body (or keep live: false for the built-in dry run).');\n  }\n  return inbound.map((row, idx) => ({\n    json: {\n      ...row,\n      lead_id: String(row.lead_id ?? row.id ?? ('wh-' + (idx + 1))).trim(),\n      source: String(row.source ?? 'webhook').trim() || 'webhook',\n    },\n  }));\n}\n\nif (inbound.length > 0) {\n  return inbound.map((row, idx) => ({\n    json: {\n      ...row,\n      lead_id: String(row.lead_id ?? row.id ?? ('wh-dry-' + (idx + 1))).trim(),\n      source: String(row.source ?? 'webhook').trim() || 'webhook',\n    },\n  }));\n}\n\n// 5 synthetic RFC 2606 leads generated dynamically (zero literal emails in workflow JSON).\nconst at = String.fromCharCode(64);\nconst synth = (local, host) => local + at + host;\nconst syntheticLeads = [\n  {\n    lead_id: 'demo-01',\n    source: 'dry_run_fixture',\n    first_name: 'Sample',\n    last_name: 'Lead 1',\n    full_name: 'Sample Lead 1',\n    title: 'VP of Revenue Operations',\n    company: 'Northstar Demo Co',\n    website: 'https://www.northstar.example.com/solutions?utm=demo',\n    email: '',\n    status: 'missing_email',\n  },\n  {\n    lead_id: 'demo-02',\n    source: 'dry_run_fixture',\n    first_name: 'Sample',\n    last_name: 'Lead 2',\n    full_name: 'Sample Lead 2',\n    title: 'Head of Growth',\n    company: 'Harbor Demo Co',\n    website: 'harbor.example.org',\n    email: synth('sample.lead2', 'harbor.example.org'),\n    status: 'catch_all',\n  },\n  {\n    lead_id: 'demo-03',\n    source: 'dry_run_fixture',\n    first_name: 'Sample',\n    last_name: 'Disposable',\n    full_name: 'Sample Disposable',\n    title: 'Marketing Manager',\n    company: 'Temp Demo Co',\n    website: 'mailinator.com',\n    email: synth('sample.temp', 'mailinator.com'),\n    status: 'new',\n  },\n  {\n    lead_id: 'demo-04',\n    source: 'dry_run_fixture',\n    first_name: 'Sample',\n    last_name: 'Role',\n    full_name: 'Sample Role',\n    title: 'Operations Team',\n    company: 'Meridian Demo Co',\n    website: 'meridian.example.net',\n    email: synth('sales', 'meridian.example.net'),\n    status: 'new',\n  },\n  {\n    lead_id: 'demo-05',\n    source: 'dry_run_fixture',\n    first_name: 'Sample',\n    last_name: 'Consumer',\n    full_name: 'Sample Consumer',\n    title: 'Founder',\n    company: 'Consumer Demo Co',\n    website: 'https://gmail.com/contact',\n    email: '',\n    status: 'missing_email',\n  },\n];\n\nreturn syntheticLeads.map((lead) => ({ json: lead }));"
+      },
+      "id": "522cd3b5-99e8-46e0-a9d4-f83fc4ea0270",
+      "name": "Resolve intake or synthetic leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure enrichment settings').first().json;\nif (typeof settings.live !== 'boolean') {\n  throw new Error('Configure enrichment settings.live must be a boolean (true or false).');\n}\nif (!/^[a-zA-Z0-9_-]{1,32}$/.test(String(settings.runTag ?? ''))) {\n  throw new Error('Configure enrichment settings.runTag must be 1-32 alphanumeric, underscore, or hyphen characters.');\n}\nconst maxPollRounds = Number(settings.maxPollRounds ?? 20);\nif (!Number.isInteger(maxPollRounds) || maxPollRounds < 1 || maxPollRounds > 30) {\n  throw new Error('Configure enrichment settings.maxPollRounds must be an integer between 1 and 30.');\n}\n\nconst DISPOSABLE_DOMAINS = new Set([\n  'mailinator.com', 'guerrillamail.com', '10minutemail.com', 'tempmail.com',\n  'yopmail.com', 'throwaway.email', 'sharklasers.com', 'trashmail.com',\n  'getnada.com', 'dispostable.com', 'maildrop.cc', 'temp-mail.org', 'fakeinbox.com',\n]);\nconst CONSUMER_DOMAINS = new Set([\n  'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com',\n  'icloud.com', 'aol.com', 'protonmail.com', 'proton.me',\n  'live.com', 'msn.com', 'me.com',\n]);\nconst ROLE_LOCAL_PARTS = new Set([\n  'info', 'sales', 'support', 'admin', 'contact', 'hello', 'billing',\n  'help', 'office', 'team', 'noreply', 'no-reply', 'marketing', 'hr',\n  'careers', 'privacy', 'security', 'webmaster', 'postmaster', 'abuse',\n  'press', 'legal',\n]);\n\nconst EMAIL_RE = /^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(?:\\.[a-z0-9-]+)+$/;\nconst DOMAIN_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;\n\nfunction normalizeDomain(raw) {\n  let value = String(raw ?? '').trim();\n  if (!value) return '';\n  value = value.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\\/\\//, '');\n  value = value.split(/[/?#]/, 1)[0] || '';\n  if (value.includes('@')) return '';\n  value = value.replace(/:\\d+$/, '').toLowerCase().replace(/^www\\./, '').replace(/\\.+$/, '');\n  return DOMAIN_RE.test(value) ? value : '';\n}\n\nconst rawRows = $input.all()\n  .map((item) => item.json)\n  .filter((row) => row && Object.keys(row).length > 0);\n\nconst seenKeys = new Set();\nconst eligibleLeads = [];\nconst hygieneSkipped = [];\nconst skipped = {\n  duplicate: 0,\n  syntax_error: 0,\n  disposable_domain: 0,\n  consumer_domain: 0,\n  role_address: 0,\n};\n\nfor (let idx = 0; idx < rawRows.length; idx++) {\n  const row = rawRows[idx];\n  const leadId = String(row.lead_id ?? row.id ?? ('lead-' + (idx + 1))).trim();\n  const source = String(row.source ?? 'webhook').trim() || 'webhook';\n  const rawEmail = String(row.email ?? '');\n  const trimmedEmail = rawEmail.trim();\n  const normEmail = trimmedEmail.toLowerCase();\n  const first = String(row.first_name ?? row.firstName ?? '').trim();\n  const last = String(row.last_name ?? row.lastName ?? '').trim();\n  const fullName = String(row.full_name ?? row.name ?? [first, last].filter(Boolean).join(' '))\n    .replace(/\\s+/g, ' ')\n    .trim();\n  const company = String(row.company ?? '').trim();\n  const title = String(row.title ?? row.job_title ?? '').trim();\n  const domainFromRow = normalizeDomain(row.domain ?? row.website ?? row.company_url ?? '');\n  const inputStatus = String(row.status ?? '').trim().toLowerCase().replace(/[\\s_-]+/g, '');\n\n  if (trimmedEmail.length > 0) {\n    // Lane B: existing email needing live verification (including catch-all resolution)\n    if (normEmail.length > 254 || !EMAIL_RE.test(normEmail)) {\n      skipped.syntax_error++;\n      hygieneSkipped.push({ lead_id: leadId, source, reason: 'syntax_error' });\n      continue;\n    }\n    const dedupeKey = 'verify:' + normEmail;\n    if (seenKeys.has(dedupeKey)) {\n      skipped.duplicate++;\n      hygieneSkipped.push({ lead_id: leadId, source, reason: 'duplicate' });\n      continue;\n    }\n    seenKeys.add(dedupeKey);\n\n    const [localPart, emailDomain] = normEmail.split('@');\n    if (DISPOSABLE_DOMAINS.has(emailDomain)) {\n      skipped.disposable_domain++;\n      hygieneSkipped.push({ lead_id: leadId, source, reason: 'disposable_domain' });\n      continue;\n    }\n    if (ROLE_LOCAL_PARTS.has(localPart)) {\n      skipped.role_address++;\n      hygieneSkipped.push({ lead_id: leadId, source, reason: 'role_address' });\n      continue;\n    }\n\n    eligibleLeads.push({\n      lead_id: leadId,\n      lane: 'verify',\n      operation: 'verify',\n      lead_key: normEmail,\n      source,\n      first_name: first || (fullName.split(' ')[0] || ''),\n      last_name: last || fullName.split(' ').slice(1).join(' '),\n      full_name: fullName,\n      title,\n      company,\n      domain: domainFromRow || emailDomain,\n      email: normEmail,\n      input_status: inputStatus || 'new',\n    });\n  } else {\n    // Lane A: missing email — find & live-verify from full name + corporate domain\n    if (fullName.length < 2 || !domainFromRow) {\n      skipped.syntax_error++;\n      hygieneSkipped.push({ lead_id: leadId, source, reason: 'syntax_error' });\n      continue;\n    }\n    if (DISPOSABLE_DOMAINS.has(domainFromRow)) {\n      skipped.disposable_domain++;\n      hygieneSkipped.push({ lead_id: leadId, source, reason: 'disposable_domain' });\n      continue;\n    }\n    if (CONSUMER_DOMAINS.has(domainFromRow)) {\n      skipped.consumer_domain++;\n      hygieneSkipped.push({ lead_id: leadId, source, reason: 'consumer_domain' });\n      continue;\n    }\n    const leadKey = fullName.toLowerCase() + '|' + domainFromRow;\n    const dedupeKey = 'find:' + leadKey;\n    if (seenKeys.has(dedupeKey)) {\n      skipped.duplicate++;\n      hygieneSkipped.push({ lead_id: leadId, source, reason: 'duplicate' });\n      continue;\n    }\n    seenKeys.add(dedupeKey);\n\n    eligibleLeads.push({\n      lead_id: leadId,\n      lane: 'find',\n      operation: 'find',\n      lead_key: leadKey,\n      source,\n      first_name: first || (fullName.split(' ')[0] || ''),\n      last_name: last || fullName.split(' ').slice(1).join(' '),\n      full_name: fullName,\n      title,\n      company,\n      domain: domainFromRow,\n      email: '',\n      input_status: inputStatus || 'missingemail',\n    });\n  }\n}\n\nconst findLeads = eligibleLeads.filter((l) => l.operation === 'find');\nconst verifyLeads = eligibleLeads.filter((l) => l.operation === 'verify');\nconst maxSpendMicros = findLeads.length * 8000 + verifyLeads.length * 2000;\n\nreturn [{\n  json: {\n    live: settings.live === true && eligibleLeads.length > 0,\n    dry_run: settings.live !== true,\n    _triggerSource: settings._triggerSource || 'manual',\n    run_tag: settings.runTag,\n    max_poll_rounds: maxPollRounds,\n    total_input: rawRows.length,\n    eligible_total: eligibleLeads.length,\n    find_count: findLeads.length,\n    verify_count: verifyLeads.length,\n    hygiene_skipped_count: hygieneSkipped.length,\n    skipped,\n    max_spend_micros: maxSpendMicros,\n    max_spend_usd: maxSpendMicros / 1e6,\n    eligibleLeads,\n    findLeads,\n    verifyLeads,\n    hygieneSkipped,\n  },\n}];"
+      },
+      "id": "efdb416c-f14e-44a4-a897-998b29b09243",
+      "name": "Normalize, sanitize & route leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a41bcebb-6ce6-4f8b-a16b-1949bd82f95d",
+              "leftValue": "={{ $json.live === true && $json.eligible_total > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "067435d3-69eb-4297-adfe-bc407fced17d",
+      "name": "Execute live InboxFound lookup?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $input.first().json;\nlet foundCount = 0;\nlet validProfileLinkedCount = 0;\nlet invalidCount = 0;\nlet unresolvedCatchAllCount = 0;\nlet simulatedSpendMicros = 0;\nconst simulatedOutcomes = [];\n\nfor (const lead of (plan.findLeads || [])) {\n  const st = String(lead.input_status || 'missingemail');\n  if (st === 'notfound') {\n    invalidCount++;\n    simulatedOutcomes.push({\n      lead_id: lead.lead_id,\n      operation: 'find',\n      inboxfound_status: 'not_found',\n      inboxfound_reason: 'all_rejected',\n      verdict_category: 'invalid',\n      airtable_stage: 'Suppressed Invalid',\n      charged_usd: 0,\n    });\n  } else if (st === 'unknown' || st === 'unresolved') {\n    unresolvedCatchAllCount++;\n    simulatedOutcomes.push({\n      lead_id: lead.lead_id,\n      operation: 'find',\n      inboxfound_status: 'unknown',\n      inboxfound_reason: 'unconfirmed',\n      verdict_category: 'unresolved_catch_all',\n      airtable_stage: 'Manual Review ($0 Catch-All)',\n      charged_usd: 0,\n    });\n  } else {\n    foundCount++;\n    simulatedSpendMicros += 8000;\n    simulatedOutcomes.push({\n      lead_id: lead.lead_id,\n      operation: 'find',\n      inboxfound_status: 'found',\n      inboxfound_reason: 'qualified',\n      verdict_category: 'verified',\n      airtable_stage: 'Verified MQL',\n      icp_tier: 'A',\n      icp_score: 92,\n      charged_usd: 0.008,\n    });\n  }\n}\n\nfor (const lead of (plan.verifyLeads || [])) {\n  const st = String(lead.input_status || 'catchall');\n  if (st === 'risky' || st === 'invalid') {\n    invalidCount++;\n    simulatedSpendMicros += 2000;\n    simulatedOutcomes.push({\n      lead_id: lead.lead_id,\n      operation: 'verify',\n      inboxfound_status: 'invalid',\n      inboxfound_reason: 'recipient_rejected',\n      verdict_category: 'invalid',\n      airtable_stage: 'Suppressed Invalid',\n      charged_usd: 0.002,\n    });\n  } else if (st === 'unknown' || st === 'unresolved') {\n    unresolvedCatchAllCount++;\n    simulatedOutcomes.push({\n      lead_id: lead.lead_id,\n      operation: 'verify',\n      inboxfound_status: 'catch_all',\n      inboxfound_reason: 'catch_all_domain',\n      verdict_category: 'unresolved_catch_all',\n      airtable_stage: 'Manual Review ($0 Catch-All)',\n      charged_usd: 0,\n    });\n  } else {\n    validProfileLinkedCount++;\n    simulatedSpendMicros += 2000;\n    simulatedOutcomes.push({\n      lead_id: lead.lead_id,\n      operation: 'verify',\n      inboxfound_status: 'valid',\n      inboxfound_reason: 'profile_linked',\n      verdict_category: 'verified',\n      airtable_stage: 'Verified MQL',\n      icp_tier: 'A',\n      icp_score: 88,\n      charged_usd: 0.002,\n    });\n  }\n}\n\nfor (const skip of (plan.hygieneSkipped || [])) {\n  simulatedOutcomes.push({\n    lead_id: skip.lead_id,\n    operation: 'hygiene_skip',\n    inboxfound_status: 'skipped',\n    inboxfound_reason: skip.reason,\n    verdict_category: 'hygiene_skipped',\n    airtable_stage: 'Skipped Pre-Spend',\n    charged_usd: 0,\n  });\n}\n\nconst verifiedTotal = foundCount + validProfileLinkedCount;\nconst simulatedSpendUsd = simulatedSpendMicros / 1e6;\nconst costPerQualifiedLeadUsd = verifiedTotal > 0\n  ? Math.round(simulatedSpendMicros / verifiedTotal) / 1e6\n  : null;\n\nconst slackPreviewLines = [\n  '[DRY-RUN PREVIEW] InboxFound Inbound Lead Enrichment (run: ' + plan.run_tag + ')',\n  '• Qualified & Verified: ' + verifiedTotal + ' (' + foundCount + ' found, ' + validProfileLinkedCount + ' catch-all profile_linked)',\n  '• Invalid Bounces Prevented: ' + invalidCount,\n  '• $0 Unresolved Catch-Alls Queued: ' + unresolvedCatchAllCount,\n  '• Pre-Spend Hygiene Skipped: ' + plan.hygiene_skipped_count + ' (disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ', consumer: ' + plan.skipped.consumer_domain + ', syntax: ' + plan.skipped.syntax_error + ', dupes: ' + plan.skipped.duplicate + ')',\n  '• Simulated Spend: $' + simulatedSpendUsd.toFixed(4) + ' (max ceiling: $' + Number(plan.max_spend_usd).toFixed(4) + ')',\n  '• Cost per Qualified Lead: ' + (costPerQualifiedLeadUsd !== null ? '$' + costPerQualifiedLeadUsd.toFixed(4) : 'N/A'),\n  '• External API Calls: 0 (set live: true after attaching credentials)',\n];\n\nconst summaryPayload = {\n  ok: true,\n  dry_run: plan.dry_run,\n  all_hygiene_skipped: plan.eligible_total === 0,\n  run_tag: plan.run_tag,\n  api_calls_made: 0,\n  airtable_updated: false,\n  openai_calls_made: 0,\n  slack_posted: false,\n  total_input: plan.total_input,\n  eligible_total: plan.eligible_total,\n  lanes: {\n    find: plan.find_count,\n    verify: plan.verify_count,\n  },\n  verdicts: {\n    verified: verifiedTotal,\n    found: foundCount,\n    valid_profile_linked: validProfileLinkedCount,\n    invalid: invalidCount,\n    unresolved_catch_all: unresolvedCatchAllCount,\n    hygiene_skipped: plan.hygiene_skipped_count,\n  },\n  hygiene_breakdown: plan.skipped,\n  verdict_billing_policy: {\n    found: { charged_usd: 0.008, airtable_stage: 'Verified MQL' },\n    valid_profile_linked: { charged_usd: 0.002, airtable_stage: 'Verified MQL' },\n    invalid: { charged_usd: 0.002, airtable_stage: 'Suppressed Invalid' },\n    catch_all_unresolved: { charged_usd: 0, airtable_stage: 'Manual Review ($0 Catch-All)' },\n    hygiene_skipped: { charged_usd: 0, airtable_stage: 'Skipped Pre-Spend' },\n  },\n  estimated_max_spend_usd: plan.max_spend_usd,\n  simulated_spend_usd: simulatedSpendUsd,\n  cost_per_qualified_lead_usd: costPerQualifiedLeadUsd,\n  simulated_outcomes: simulatedOutcomes,\n};\n\nreturn [{\n  json: {\n    ...summaryPayload,\n    _triggerSource: plan._triggerSource || 'manual',\n    slack_digest_preview: slackPreviewLines.join('\\n'),\n    webhook_response: summaryPayload,\n  },\n}];"
+      },
+      "id": "675b3565-62cd-4be3-a0e9-8c3af90f341f",
+      "name": "Simulate dry-run enrichment outcomes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b0898ccb-1123-4c90-ae93-bc28e974c3f7",
+              "leftValue": "={{ $json._triggerSource === 'webhook' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6902f488-f839-4547-adbd-03729cc56bbb",
+      "name": "Dry-run invoked via webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1088,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.webhook_response }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "55b7b04f-3a13-4976-a71f-04342b6d739e",
+      "name": "Return dry-run webhook JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://inboxfound.com/api/v1/account",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "92cc1eb4-b15d-4070-a2a3-fc92077be9fa",
+      "name": "Check InboxFound account & scopes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1632,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const account = $input.first()?.json || {};\nconst plan = $('Normalize, sanitize & route leads').first().json;\nconst scopes = Array.isArray(account.scopes) ? account.scopes : [];\nconst missingScopes = [];\n\nif (plan.find_count > 0 && !scopes.includes('find')) {\n  missingScopes.push('find');\n}\nif (plan.verify_count > 0 && !scopes.includes('verify')) {\n  missingScopes.push('verify');\n}\n\nconst findRateMicros = Number(account.rates?.findMicros);\nconst verifyRateMicros = Number(account.rates?.verifyMicros);\nconst rateMismatch =\n  (plan.find_count > 0 && Number.isFinite(findRateMicros) && findRateMicros !== 8000) ||\n  (plan.verify_count > 0 && Number.isFinite(verifyRateMicros) && verifyRateMicros !== 2000);\n\nconst availableMicros = Number(account.availableMicros);\nconst validBalance = Number.isFinite(availableMicros) && availableMicros >= 0;\nconst sufficientBalance = validBalance && availableMicros >= plan.max_spend_micros;\nconst shortfallMicros = !validBalance\n  ? plan.max_spend_micros\n  : sufficientBalance\n    ? 0\n    : plan.max_spend_micros - availableMicros;\n\nconst availableUsd = validBalance ? Math.round(availableMicros) / 1e6 : 0;\nconst shortfallUsd = Math.round(shortfallMicros) / 1e6;\n\nlet preflightReason = 'ok';\nif (missingScopes.length > 0) preflightReason = 'missing_scope';\nelse if (rateMismatch) preflightReason = 'rate_mismatch';\nelse if (!validBalance) preflightReason = 'invalid_balance_response';\nelse if (!sufficientBalance) preflightReason = 'insufficient_balance';\n\nconst preflightOk = preflightReason === 'ok';\n\nconst issueDetail =\n  preflightReason === 'missing_scope'\n    ? 'API key is missing required scope(s): ' + missingScopes.join(', ')\n    : preflightReason === 'rate_mismatch'\n      ? 'Account rate differs from expected $0.008/find or $0.002/verify — review pricing before running'\n      : preflightReason === 'invalid_balance_response'\n        ? 'Account endpoint did not return a valid numeric availableMicros balance'\n        : 'Available balance ($' + availableUsd.toFixed(4) + ') is below max batch cost ($' + Number(plan.max_spend_usd).toFixed(4) + ', shortfall $' + shortfallUsd.toFixed(4) + ')';\n\nconst warningSlackText = [\n  ':warning: *InboxFound Pre-Flight Pause — Zero Credits Spent*',\n  '• Run Tag: `' + plan.run_tag + '`',\n  '• Reason: `' + preflightReason + '` — ' + issueDetail,\n  '• Queued Batch: ' + plan.find_count + ' find ($0.008 max) + ' + plan.verify_count + ' verify ($0.002 max)',\n  '• Available Balance: *$' + availableUsd.toFixed(4) + '* | Max Cost: *$' + Number(plan.max_spend_usd).toFixed(4) + '*',\n  '• Next Step: Fix key scopes at https://inboxfound.com/app/keys or add credits at https://inboxfound.com/app/billing, then replay with the same runTag.',\n].join('\\n');\n\nreturn [{\n  json: {\n    preflight_ok: preflightOk,\n    preflight_reason: preflightReason,\n    missing_scopes: missingScopes,\n    rate_mismatch: rateMismatch,\n    sufficient_balance: sufficientBalance,\n    available_micros: validBalance ? availableMicros : null,\n    available_usd: availableUsd,\n    max_spend_micros: plan.max_spend_micros,\n    max_spend_usd: plan.max_spend_usd,\n    shortfall_usd: shortfallUsd,\n    find_count: plan.find_count,\n    verify_count: plan.verify_count,\n    run_tag: plan.run_tag,\n    _triggerSource: plan._triggerSource || 'manual',\n    warning_slack_text: warningSlackText,\n    webhook_response: {\n      ok: false,\n      status: 'paused_preflight',\n      reason: preflightReason,\n      missing_scopes: missingScopes,\n      available_usd: availableUsd,\n      max_spend_usd: plan.max_spend_usd,\n      shortfall_usd: shortfallUsd,\n      run_tag: plan.run_tag,\n      api_calls_made: 1,\n      credits_charged_usd: 0,\n    },\n  },\n}];"
+      },
+      "id": "c1e0d9af-5fc0-41c3-adb4-170c8195f0eb",
+      "name": "Validate scopes, rates & balance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "170c3e46-9696-4873-a18f-05614c003b4c",
+              "leftValue": "={{ $json.preflight_ok === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6066221d-2364-47c6-a45b-8c769fd7d2d2",
+      "name": "Account pre-flight passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2112,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure enrichment settings').first().json.slackChannelId }}"
+        },
+        "text": "={{ $json.warning_slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "5a076842-24b1-4d95-a6a5-efc217018085",
+      "name": "Alert Slack on pre-flight warning",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2112,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4acdea2b-c17f-4e2a-abc8-4c51f330c163",
+              "leftValue": "={{ $json._triggerSource === 'webhook' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2b90a8bd-ac08-43ab-a9ae-3aee27fc578b",
+      "name": "Pre-flight pause via webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2352,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.webhook_response }}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "id": "0f613f1a-05c4-427c-aaad-5d8e6ad7c0af",
+      "name": "Return pre-flight pause JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2592,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Normalize, sanitize & route leads').first().json;\nconst leads = Array.isArray(plan.eligibleLeads) ? plan.eligibleLeads : [];\nif (!leads.length) {\n  throw new Error('No eligible leads available for SHA-256 idempotency hashing.');\n}\nreturn leads.map((lead) => ({\n  json: {\n    ...lead,\n    run_tag: plan.run_tag,\n    max_poll_rounds: plan.max_poll_rounds,\n    hash_input: plan.run_tag + ':' + lead.lead_key + ':' + lead.operation,\n  },\n}));"
+      },
+      "id": "5e300833-125d-47b4-a843-e2344e93e529",
+      "name": "Expand eligible leads for hashing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2896,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "binaryData": false,
+        "value": "={{ $json.hash_input }}",
+        "dataPropertyName": "idempotency_hash",
+        "encoding": "hex"
+      },
+      "id": "3e5c974a-3847-459c-a723-d38113ef5562",
+      "name": "Hash SHA-256 idempotency keys",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        3136,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => {\n  const row = item.json || {};\n  const hash = String(row.idempotency_hash ?? '').trim().toLowerCase();\n  if (!/^[a-f0-9]{64}$/.test(hash)) {\n    throw new Error('Expected 64-char SHA-256 hex digest in idempotency_hash.');\n  }\n  const op = row.operation === 'find' ? 'find' : 'verify';\n  return {\n    json: {\n      ...row,\n      idempotency_key: op + '_' + hash,\n    },\n  };\n});"
+      },
+      "id": "fc35d76d-4d51-4515-a10e-892f1ce601e4",
+      "name": "Attach Idempotency-Key header",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6e4443f4-505d-42e7-a34b-3ec9c1970273",
+              "leftValue": "={{ $json.operation === 'find' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "689d8568-3453-4c28-adca-98516baa3aff",
+      "name": "Route to Find or Verify lane",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3616,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/find?wait=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { name: $json.full_name, domain: $json.domain } }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "6505c9ed-983c-4034-ad2d-4896354ad4a2",
+      "name": "Find work email (InboxFound)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3920,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const responses = $input.all().map((item) => item.json || {});\nconst leads = $('Attach Idempotency-Key header')\n  .all()\n  .map((item) => item.json || {})\n  .filter((row) => row.operation === 'find');\n\nif (responses.length !== leads.length) {\n  throw new Error('Find API response count does not match submitted lead count.');\n}\n\nreturn responses.map((job, idx) => {\n  const lead = leads[idx];\n  if (!job.id || job.operation !== 'find') {\n    throw new Error('Find job identity mismatch: missing job id or wrong operation.');\n  }\n  if (job.result?.domain && String(job.result.domain).toLowerCase() !== String(lead.domain).toLowerCase()) {\n    throw new Error('Find job domain identity mismatch.');\n  }\n  return {\n    json: {\n      id: String(job.id),\n      operation: 'find',\n      execution_state: String(job.execution_state || 'queued'),\n      billing: String(job.billing || 'reserved'),\n      charged_micros: Number(job.charged_micros ?? 0),\n      rate_micros: Number(job.rate_micros ?? 8000),\n      result: job.result ?? null,\n      lead,\n    },\n  };\n});"
+      },
+      "id": "8499e405-5f45-472c-a8e9-cd2596d9d129",
+      "name": "Pair Find jobs with leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://inboxfound.com/api/v1/verify?wait=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { email: $json.email } }}",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "ba8b6c27-9a53-4e08-aa7b-f395e31384c6",
+      "name": "Verify email mailbox (InboxFound)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3920,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const responses = $input.all().map((item) => item.json || {});\nconst leads = $('Attach Idempotency-Key header')\n  .all()\n  .map((item) => item.json || {})\n  .filter((row) => row.operation === 'verify');\n\nif (responses.length !== leads.length) {\n  throw new Error('Verify API response count does not match submitted lead count.');\n}\n\nreturn responses.map((job, idx) => {\n  const lead = leads[idx];\n  if (!job.id || job.operation !== 'verify') {\n    throw new Error('Verify job identity mismatch: missing job id or wrong operation.');\n  }\n  if (job.result?.email && String(job.result.email).toLowerCase() !== String(lead.email).toLowerCase()) {\n    throw new Error('Verify job email identity mismatch.');\n  }\n  return {\n    json: {\n      id: String(job.id),\n      operation: 'verify',\n      execution_state: String(job.execution_state || 'queued'),\n      billing: String(job.billing || 'reserved'),\n      charged_micros: Number(job.charged_micros ?? 0),\n      rate_micros: Number(job.rate_micros ?? 2000),\n      result: job.result ?? null,\n      lead,\n    },\n  };\n});"
+      },
+      "id": "fde355c9-38da-48f3-a797-14eafb7933e9",
+      "name": "Pair Verify jobs with leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "f3320ae0-70d0-44dd-a01e-81d99eea2fc5",
+      "name": "Combine Find & Verify jobs",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        4400,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure enrichment settings').first().json;\nconst maxPollRounds = Number(settings.maxPollRounds ?? 20);\nconst origins = $('Combine Find & Verify jobs').all().map((item) => item.json || {});\nconst originById = new Map(origins.map((entry) => [String(entry.id), entry]));\nconst incoming = $input.all().map((item) => item.json || {});\n\nconst VALID_STATES = new Set(['queued', 'running', 'complete', 'incomplete', 'review']);\n\nreturn incoming.map((job) => {\n  const id = String(job.id ?? '').trim();\n  const origin = originById.get(id) || ($runIndex === 0 ? job : null);\n  if (!id || !origin || !origin.lead) {\n    throw new Error('Polled job identity mismatch: unknown job ID.');\n  }\n  const expectedOp = origin.operation;\n  if (job.operation !== expectedOp) {\n    throw new Error('Polled job operation identity mismatch.');\n  }\n  const state = String(job.execution_state ?? '');\n  if (!VALID_STATES.has(state)) {\n    throw new Error('Unexpected InboxFound job execution_state: ' + state);\n  }\n  if (expectedOp === 'find' && job.result?.domain) {\n    if (String(job.result.domain).toLowerCase() !== String(origin.lead.domain).toLowerCase()) {\n      throw new Error('Polled Find job domain identity mismatch.');\n    }\n  }\n  if (expectedOp === 'verify' && job.result?.email) {\n    if (String(job.result.email).toLowerCase() !== String(origin.lead.email).toLowerCase()) {\n      throw new Error('Polled Verify job email identity mismatch.');\n    }\n  }\n  const maxCost = expectedOp === 'find' ? 8000 : 2000;\n  const cost = Number(job.charged_micros ?? 0);\n  if (!Number.isSafeInteger(cost) || cost < 0 || cost > maxCost) {\n    throw new Error('Unexpected InboxFound job cost outside rate bounds.');\n  }\n  return {\n    json: {\n      id,\n      operation: expectedOp,\n      execution_state: state,\n      billing: String(job.billing ?? origin.billing ?? 'reserved'),\n      charged_micros: cost,\n      rate_micros: Number(job.rate_micros ?? maxCost),\n      result: job.result ?? null,\n      lead: origin.lead,\n      poll_round: $runIndex,\n      max_poll_rounds: maxPollRounds,\n    },\n  };\n});"
+      },
+      "id": "9b0e41b7-974c-41d7-a20f-f8eefb34d292",
+      "name": "Track job poll state",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4704,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "59608969-34e7-426c-a0c4-356741301d5f",
+              "leftValue": "={{ ($json.execution_state === 'queued' || $json.execution_state === 'running') && Number($json.poll_round ?? 0) < Number($json.max_poll_rounds ?? 20) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "694ebc55-e69b-4d29-a07a-1a3e44198245",
+      "name": "Job still queued or running?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4944,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 5,
+        "unit": "seconds"
+      },
+      "id": "cd2ea194-8374-4941-afdd-32f48a193033",
+      "name": "Wait five seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4944,
+        144
+      ],
+      "webhookId": "10ab7038-b0a1-4aac-a30a-5fba742d51a5"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://inboxfound.com/api/v1/jobs/{{ $json.id }}?wait=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 35000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "d491f0e6-f078-4ca2-a486-a3db97c73a52",
+      "name": "Poll InboxFound job status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4704,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Configure enrichment settings').first().json;\nconst jobs = $input.all().map((item) => item.json || {});\n\nreturn jobs.map((job) => {\n  const lead = job.lead || {};\n  const state = String(job.execution_state || 'incomplete');\n  const op = String(job.operation || lead.operation || 'verify');\n  const result = job.result || {};\n  const chargedMicros = Number.isSafeInteger(job.charged_micros) ? job.charged_micros : 0;\n  const chargedUsd = Math.round(chargedMicros) / 1e6;\n\n  let status = state;\n  let verdictCategory = 'retry';\n  let airtableStage = 'Pending Replay';\n\n  if (state === 'complete') {\n    const rawVerdict = String(result.status || 'unknown');\n    if ((op === 'find' && rawVerdict === 'found') || (op === 'verify' && rawVerdict === 'valid')) {\n      status = rawVerdict;\n      verdictCategory = 'verified';\n      airtableStage = 'Verified MQL';\n    } else if (rawVerdict === 'invalid' || rawVerdict === 'not_found') {\n      status = rawVerdict;\n      verdictCategory = 'invalid';\n      airtableStage = 'Suppressed Invalid';\n    } else {\n      status = rawVerdict === 'catch_all' ? 'catch_all' : 'unknown';\n      verdictCategory = 'unresolved_catch_all';\n      airtableStage = 'Manual Review ($0 Catch-All)';\n    }\n  } else if (state === 'queued' || state === 'running') {\n    status = 'pending';\n    verdictCategory = 'retry';\n    airtableStage = 'Pending Replay';\n  } else {\n    status = state;\n    verdictCategory = 'retry';\n    airtableStage = 'Pending Replay';\n  }\n\n  const resolvedEmail =\n    op === 'find' && status === 'found' && result.email\n      ? String(result.email).trim().toLowerCase()\n      : String(lead.email || '').trim().toLowerCase();\n\n  return {\n    json: {\n      lead_id: String(lead.lead_id || ''),\n      lead_key: String(lead.lead_key || resolvedEmail || lead.domain || job.id),\n      job_id: String(job.id || ''),\n      operation: op,\n      execution_state: state,\n      source: String(lead.source || 'webhook'),\n      first_name: String(lead.first_name || ''),\n      last_name: String(lead.last_name || ''),\n      full_name: String(lead.full_name || ''),\n      company: String(lead.company || ''),\n      title: String(lead.title || ''),\n      domain: String(result.domain || lead.domain || ''),\n      email: resolvedEmail,\n      inboxfound_status: status,\n      inboxfound_reason: String(result.reason || state),\n      mail_provider: String(result.provider || 'unknown'),\n      confidence: result.confidence ?? null,\n      charged_micros: chargedMicros,\n      inboxfound_usd: chargedUsd,\n      verdict_category: verdictCategory,\n      airtable_stage: airtableStage,\n      icp_tier: 'Unscored',\n      icp_score: null,\n      icp_reason: '',\n      run_tag: String(settings.runTag || 'inbound-v1'),\n      _triggerSource: settings._triggerSource || 'manual',\n    },\n  };\n});"
+      },
+      "id": "7e3962e5-08c2-4481-a3cc-f4048c87eef4",
+      "name": "Classify enrichment verdicts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5248,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f39fa2cc-e819-4cba-a21c-50d226e123ea",
+                    "leftValue": "={{ $json.verdict_category }}",
+                    "rightValue": "verified",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Verified"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9df67666-1106-4dc2-a40f-5671bffb9e01",
+                    "leftValue": "={{ $json.verdict_category }}",
+                    "rightValue": "invalid",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Invalid"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0e55b5ee-3d55-4fc0-a2ee-178f95b01c96",
+                    "leftValue": "={{ $json.verdict_category }}",
+                    "rightValue": "unresolved_catch_all",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Unresolved Catch-All"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extraOutput",
+          "renameFallbackOutput": "Retry / Incomplete"
+        }
+      },
+      "id": "2513bddb-71d7-4eec-a5c3-081df0277f0b",
+      "name": "Route verdicts to Airtable & AI",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        5488,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nconst plan = $('Normalize, sanitize & route leads').first().json;\nconst settings = $('Configure enrichment settings').first().json;\n\nlet foundCount = 0;\nlet validProfileLinkedCount = 0;\nlet invalidCount = 0;\nlet unresolvedCatchAllCount = 0;\nlet retryCount = 0;\nlet totalSpendMicros = 0;\n\nfor (const row of rows) {\n  totalSpendMicros += Number.isSafeInteger(row.charged_micros)\n    ? row.charged_micros\n    : Math.round(Number(row.inboxfound_usd || 0) * 1e6);\n  if (row.verdict_category === 'verified') {\n    if (row.operation === 'find') foundCount++;\n    else validProfileLinkedCount++;\n  } else if (row.verdict_category === 'invalid') {\n    invalidCount++;\n  } else if (row.verdict_category === 'unresolved_catch_all') {\n    unresolvedCatchAllCount++;\n  } else {\n    retryCount++;\n  }\n}\n\nconst verifiedTotal = foundCount + validProfileLinkedCount;\nconst totalSpendUsd = Math.round(totalSpendMicros) / 1e6;\nconst costPerQualifiedLeadUsd = verifiedTotal > 0\n  ? Math.round(totalSpendMicros / verifiedTotal) / 1e6\n  : null;\n\nconst slackLines = [\n  ':white_check_mark: *InboxFound Inbound Lead Enrichment Summary* (`' + plan.run_tag + '`)',\n  '• *Qualified & Verified MQLs:* ' + verifiedTotal + ' (' + foundCount + ' found, ' + validProfileLinkedCount + ' verified)',\n  '• *Invalid Bounces Suppressed:* ' + invalidCount,\n  '• *$0 Unresolved Catch-Alls Queued:* ' + unresolvedCatchAllCount,\n  '• *Pending / Retry / Review:* ' + retryCount,\n  '• *Pre-Spend Hygiene Skipped:* ' + plan.hygiene_skipped_count + ' (disposable: ' + plan.skipped.disposable_domain + ', role: ' + plan.skipped.role_address + ', consumer: ' + plan.skipped.consumer_domain + ', syntax: ' + plan.skipped.syntax_error + ', dupes: ' + plan.skipped.duplicate + ')',\n  '• *Exact Spend:* $' + totalSpendUsd.toFixed(4) + ' | *Cost / Qualified Lead:* ' + (costPerQualifiedLeadUsd !== null ? '$' + costPerQualifiedLeadUsd.toFixed(4) : 'N/A'),\n];\n\nconst webhookResults = [\n  ...rows.map((r) => ({\n    lead_id: r.lead_id,\n    job_id: r.job_id,\n    operation: r.operation,\n    verdict_category: r.verdict_category,\n    inboxfound_status: r.inboxfound_status,\n    inboxfound_reason: r.inboxfound_reason,\n    airtable_stage: r.airtable_stage,\n    email: r.verdict_category === 'verified' ? r.email : null,\n    mail_provider: r.mail_provider,\n    confidence: r.confidence,\n    charged_usd: r.inboxfound_usd,\n  })),\n  ...(plan.hygieneSkipped || []).map((s) => ({\n    lead_id: s.lead_id,\n    job_id: null,\n    operation: 'hygiene_skip',\n    verdict_category: 'hygiene_skipped',\n    inboxfound_status: 'skipped',\n    inboxfound_reason: s.reason,\n    airtable_stage: 'Skipped Pre-Spend',\n    email: null,\n    mail_provider: null,\n    confidence: null,\n    charged_usd: 0,\n  })),\n];\n\nreturn [{\n  json: {\n    _triggerSource: settings._triggerSource || 'manual',\n    run_tag: plan.run_tag,\n    batch_size: rows.length,\n    verified_total: verifiedTotal,\n    found_count: foundCount,\n    valid_profile_linked_count: validProfileLinkedCount,\n    invalid_bounces_prevented: invalidCount,\n    unresolved_catch_all_count: unresolvedCatchAllCount,\n    retry_or_incomplete_count: retryCount,\n    hygiene_skipped_count: plan.hygiene_skipped_count,\n    hygiene_breakdown: plan.skipped,\n    total_spend_micros: totalSpendMicros,\n    total_spend_usd: totalSpendUsd,\n    cost_per_qualified_lead_usd: costPerQualifiedLeadUsd,\n    slack_text: slackLines.join('\\n'),\n    webhook_response: {\n      ok: true,\n      dry_run: false,\n      run_tag: plan.run_tag,\n      summary: {\n        total_input: plan.total_input,\n        verified_total: verifiedTotal,\n        found_count: foundCount,\n        valid_profile_linked_count: validProfileLinkedCount,\n        invalid_bounces_prevented: invalidCount,\n        unresolved_catch_all_count: unresolvedCatchAllCount,\n        retry_or_incomplete_count: retryCount,\n        hygiene_skipped_count: plan.hygiene_skipped_count,\n        total_spend_usd: totalSpendUsd,\n        cost_per_qualified_lead_usd: costPerQualifiedLeadUsd,\n      },\n      results: webhookResults,\n    },\n  },\n}];"
+      },
+      "id": "3e7079bb-6668-4a7f-a285-1d8db32af39d",
+      "name": "Build enrichment summary & response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5248,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure enrichment settings').first().json.slackChannelId }}"
+        },
+        "text": "={{ $json.slack_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "de386ac8-f3b2-4749-affd-51011e8fce3c",
+      "name": "Post enrichment summary to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        5488,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "768ae9ef-4a22-4f7b-a53f-8b69a954c4dc",
+              "leftValue": "={{ $json._triggerSource === 'webhook' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cc8c2336-beda-4deb-ae97-9da0d75544e0",
+      "name": "Live run invoked via webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5248,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.webhook_response }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b97c5f54-3cf2-4428-a9a5-5c9dfd134df7",
+      "name": "Return enriched webhook JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        5488,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b0da265f-d712-401e-a241-32b05b9e0b0c",
+              "leftValue": "={{ $('Configure enrichment settings').first().json.enableOpenAiScoring === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "717aea75-f01b-41b4-ae37-ee48cfbe5440",
+      "name": "OpenAI ICP scoring enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        5792,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You score confirmed B2B inbound leads against an Ideal Customer Profile (ICP). Return ONLY valid JSON with keys \"icp_tier\" (\"A\", \"B\", or \"C\"), \"icp_score\" (integer 0-100), and \"icp_reason\" (1 concise sentence, max 25 words). Never draft or send emails."
+            },
+            {
+              "role": "user",
+              "content": "={{ 'Score this verified B2B lead against our ICP (' + $('Configure enrichment settings').first().json.icpProfile + '). Name: ' + ($json.full_name || 'Unknown') + ', Title: ' + ($json.title || 'Unknown') + ', Company: ' + ($json.company || 'Unknown') + ', Domain: ' + ($json.domain || 'Unknown') + ', Mail provider: ' + ($json.mail_provider || 'Unknown') + ', InboxFound verdict: ' + $json.inboxfound_status + ' (' + $json.inboxfound_reason + ').' }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0.2,
+          "maxTokens": 160
+        }
+      },
+      "id": "0e29e51d-e5fb-44e8-a609-299b9bc9ba21",
+      "name": "Score verified lead ICP with OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        6032,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiItems = $input.all().map((item) => item.json || {});\nconst verifiedLeads = $('Classify enrichment verdicts')\n  .all()\n  .map((item) => item.json || {})\n  .filter((row) => row.verdict_category === 'verified');\n\nreturn aiItems.map((ai, idx) => {\n  const lead = verifiedLeads[idx] || {};\n  const rawContent = ai.message?.content ?? ai.content ?? ai.text ?? ai.output ?? ai;\n  let parsed = null;\n  if (rawContent && typeof rawContent === 'object' && ('icp_tier' in rawContent || 'icp_score' in rawContent)) {\n    parsed = rawContent;\n  } else if (typeof rawContent === 'string') {\n    const cleaned = rawContent.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n    try {\n      parsed = JSON.parse(cleaned);\n    } catch {\n      parsed = { icp_reason: cleaned };\n    }\n  }\n\n  const rawTier = String(parsed?.icp_tier ?? '').trim().toUpperCase();\n  const icpTier = ['A', 'B', 'C'].includes(rawTier) ? rawTier : 'B';\n  const rawScore = Number(parsed?.icp_score);\n  const icpScore = Number.isFinite(rawScore)\n    ? Math.max(0, Math.min(100, Math.round(rawScore)))\n    : (icpTier === 'A' ? 85 : icpTier === 'B' ? 60 : 30);\n  const icpReason = String(\n    parsed?.icp_reason || 'Verified B2B contact scored automatically against ICP profile.',\n  ).trim().slice(0, 220);\n\n  return {\n    json: {\n      ...lead,\n      icp_tier: icpTier,\n      icp_score: icpScore,\n      icp_reason: icpReason,\n    },\n  };\n});"
+      },
+      "id": "0891469f-223c-4d6b-a4ec-edff8618995b",
+      "name": "Merge OpenAI ICP score with lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6272,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item) => ({\n  json: {\n    ...item.json,\n    icp_tier: 'Unscored',\n    icp_score: null,\n    icp_reason: 'OpenAI ICP scoring disabled in settings',\n  },\n}));"
+      },
+      "id": "4c5c7745-ecc1-4eb7-a53a-0c85c7947a37",
+      "name": "Prepare unscored verified record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6032,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure enrichment settings').first().json.airtableBaseId || 'YOUR_AIRTABLE_BASE_ID' }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure enrichment settings').first().json.airtableTableId || 'YOUR_AIRTABLE_TABLE_ID' }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_key": "={{ $json.lead_key }}",
+            "email": "={{ $json.email }}",
+            "full_name": "={{ $json.full_name }}",
+            "company": "={{ $json.company }}",
+            "title": "={{ $json.title }}",
+            "domain": "={{ $json.domain }}",
+            "airtable_stage": "Verified MQL",
+            "inboxfound_status": "={{ $json.inboxfound_status }}",
+            "inboxfound_reason": "={{ $json.inboxfound_reason }}",
+            "mail_provider": "={{ $json.mail_provider }}",
+            "inboxfound_usd": "={{ $json.inboxfound_usd }}",
+            "run_tag": "={{ $json.run_tag }}",
+            "icp_tier": "={{ $json.icp_tier }}",
+            "icp_score": "={{ $json.icp_score }}",
+            "icp_reason": "={{ $json.icp_reason }}"
+          },
+          "matchingColumns": [
+            "lead_key"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "5531675a-49e8-4674-a7d2-cc82f9e557b3",
+      "name": "Upsert verified MQL in Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        6512,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure enrichment settings').first().json.airtableBaseId || 'YOUR_AIRTABLE_BASE_ID' }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure enrichment settings').first().json.airtableTableId || 'YOUR_AIRTABLE_TABLE_ID' }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_key": "={{ $json.lead_key }}",
+            "email": "={{ $json.email }}",
+            "full_name": "={{ $json.full_name }}",
+            "company": "={{ $json.company }}",
+            "title": "={{ $json.title }}",
+            "domain": "={{ $json.domain }}",
+            "airtable_stage": "Suppressed Invalid",
+            "inboxfound_status": "={{ $json.inboxfound_status }}",
+            "inboxfound_reason": "={{ $json.inboxfound_reason }}",
+            "mail_provider": "={{ $json.mail_provider }}",
+            "inboxfound_usd": "={{ $json.inboxfound_usd }}",
+            "run_tag": "={{ $json.run_tag }}"
+          },
+          "matchingColumns": [
+            "lead_key"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "3d0bdc72-5370-43fe-a59c-55fd8c299f71",
+      "name": "Upsert suppressed invalid in Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        5888,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure enrichment settings').first().json.airtableBaseId || 'YOUR_AIRTABLE_BASE_ID' }}"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Configure enrichment settings').first().json.airtableTableId || 'YOUR_AIRTABLE_TABLE_ID' }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_key": "={{ $json.lead_key }}",
+            "email": "={{ $json.email }}",
+            "full_name": "={{ $json.full_name }}",
+            "company": "={{ $json.company }}",
+            "title": "={{ $json.title }}",
+            "domain": "={{ $json.domain }}",
+            "airtable_stage": "Manual Review ($0 Catch-All)",
+            "inboxfound_status": "={{ $json.inboxfound_status }}",
+            "inboxfound_reason": "={{ $json.inboxfound_reason }}",
+            "mail_provider": "={{ $json.mail_provider }}",
+            "inboxfound_usd": "={{ $json.inboxfound_usd }}",
+            "run_tag": "={{ $json.run_tag }}"
+          },
+          "matchingColumns": [
+            "lead_key"
+          ],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "id": "d3c98dba-4470-4f96-ae25-72cad9f7aa10",
+      "name": "Queue $0 catch-all in Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        5888,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json || {});\nconst counts = { pending: 0, incomplete: 0, review: 0, retry: 0 };\nfor (const row of rows) {\n  const st = String(row.inboxfound_status || 'retry');\n  if (st in counts) counts[st]++;\n  else counts.retry++;\n}\nconst runTag = rows[0]?.run_tag || $('Configure enrichment settings').first().json.runTag;\nreturn [{\n  json: {\n    retry_queue_total: rows.length,\n    counts,\n    run_tag: runTag,\n    guidance: 'Keep runTag \"' + runTag + '\" unchanged on retries so InboxFound replays admitted jobs at $0.00.',\n  },\n}];"
+      },
+      "id": "7ed45a61-4f41-4b46-ad11-b6353cd06fec",
+      "name": "Log retry & incomplete queue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5888,
+        1296
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "226bdb0b-5a99-4311-a4c8-9f5ec1cd1dca",
+      "name": "Capture workflow errors",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        6288,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first()?.json || {};\nconst redact = (value) => String(value ?? '')\n  .replace(/Bearer\\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')\n  .replace(/\\bak_[A-Za-z0-9_-]{6,}/g, '[redacted-key]')\n  .replace(/\\bsk-[A-Za-z0-9_-]{6,}/g, '[redacted-key]')\n  .replace(/\\bpat[A-Za-z0-9._-]{10,}/g, '[redacted-key]')\n  .replace(/\\bxox[baprs]-[A-Za-z0-9-]+/gi, '[redacted-token]')\n  .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, '[redacted-email]')\n  .slice(0, 400);\n\nconst workflowName = redact(payload.workflow?.name || 'InboxFound Inbound Lead Enrichment');\nconst executionId = redact(payload.execution?.id || 'unknown');\nconst lastNode = redact(payload.execution?.lastNodeExecuted || 'unknown');\nconst errMessage = redact(payload.execution?.error?.message || payload.message || 'Unhandled workflow error');\n\nconst slackErrorText = [\n  ':rotating_light: *Workflow Error Alert — ' + workflowName + '*',\n  '• Failed Node: `' + lastNode + '`',\n  '• Execution ID: `' + executionId + '`',\n  '• Error: ' + errMessage,\n  '• Safe Retry Tip: Keep your `runTag` unchanged when replaying so admitted InboxFound jobs replay at $0.00.',\n].join('\\n');\n\nreturn [{\n  json: {\n    workflow_name: workflowName,\n    execution_id: executionId,\n    failed_node: lastNode,\n    sanitized_error: errMessage,\n    slack_error_text: slackErrorText,\n  },\n}];"
+      },
+      "id": "9f01113f-19e3-433f-ad21-b00943c00697",
+      "name": "Redact secrets & format error alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6528,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SLACK_CHANNEL_ID"
+        },
+        "text": "={{ $json.slack_error_text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": true
+        }
+      },
+      "id": "2e3860af-e314-4946-a904-925dce532921",
+      "name": "Alert Slack on workflow error",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        6768,
+        528
+      ]
+    }
+  ],
+  "connections": {
+    "Receive inbound lead webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize webhook intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manual dry-run": {
+      "main": [
+        [
+          {
+            "node": "Tag manual dry-run trigger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize webhook intake": {
+      "main": [
+        [
+          {
+            "node": "Configure enrichment settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag manual dry-run trigger": {
+      "main": [
+        [
+          {
+            "node": "Configure enrichment settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure enrichment settings": {
+      "main": [
+        [
+          {
+            "node": "Resolve intake or synthetic leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve intake or synthetic leads": {
+      "main": [
+        [
+          {
+            "node": "Normalize, sanitize & route leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize, sanitize & route leads": {
+      "main": [
+        [
+          {
+            "node": "Execute live InboxFound lookup?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute live InboxFound lookup?": {
+      "main": [
+        [
+          {
+            "node": "Check InboxFound account & scopes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Simulate dry-run enrichment outcomes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulate dry-run enrichment outcomes": {
+      "main": [
+        [
+          {
+            "node": "Dry-run invoked via webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dry-run invoked via webhook?": {
+      "main": [
+        [
+          {
+            "node": "Return dry-run webhook JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Check InboxFound account & scopes": {
+      "main": [
+        [
+          {
+            "node": "Validate scopes, rates & balance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate scopes, rates & balance": {
+      "main": [
+        [
+          {
+            "node": "Account pre-flight passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Account pre-flight passed?": {
+      "main": [
+        [
+          {
+            "node": "Expand eligible leads for hashing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert Slack on pre-flight warning",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pre-flight pause via webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pre-flight pause via webhook?": {
+      "main": [
+        [
+          {
+            "node": "Return pre-flight pause JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Expand eligible leads for hashing": {
+      "main": [
+        [
+          {
+            "node": "Hash SHA-256 idempotency keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash SHA-256 idempotency keys": {
+      "main": [
+        [
+          {
+            "node": "Attach Idempotency-Key header",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Idempotency-Key header": {
+      "main": [
+        [
+          {
+            "node": "Route to Find or Verify lane",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route to Find or Verify lane": {
+      "main": [
+        [
+          {
+            "node": "Find work email (InboxFound)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verify email mailbox (InboxFound)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find work email (InboxFound)": {
+      "main": [
+        [
+          {
+            "node": "Pair Find jobs with leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair Find jobs with leads": {
+      "main": [
+        [
+          {
+            "node": "Combine Find & Verify jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify email mailbox (InboxFound)": {
+      "main": [
+        [
+          {
+            "node": "Pair Verify jobs with leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair Verify jobs with leads": {
+      "main": [
+        [
+          {
+            "node": "Combine Find & Verify jobs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine Find & Verify jobs": {
+      "main": [
+        [
+          {
+            "node": "Track job poll state",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Track job poll state": {
+      "main": [
+        [
+          {
+            "node": "Job still queued or running?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job still queued or running?": {
+      "main": [
+        [
+          {
+            "node": "Wait five seconds",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify enrichment verdicts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait five seconds": {
+      "main": [
+        [
+          {
+            "node": "Poll InboxFound job status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll InboxFound job status": {
+      "main": [
+        [
+          {
+            "node": "Track job poll state",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify enrichment verdicts": {
+      "main": [
+        [
+          {
+            "node": "Route verdicts to Airtable & AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build enrichment summary & response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route verdicts to Airtable & AI": {
+      "main": [
+        [
+          {
+            "node": "OpenAI ICP scoring enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert suppressed invalid in Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Queue $0 catch-all in Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log retry & incomplete queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI ICP scoring enabled?": {
+      "main": [
+        [
+          {
+            "node": "Score verified lead ICP with OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare unscored verified record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score verified lead ICP with OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Merge OpenAI ICP score with lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge OpenAI ICP score with lead": {
+      "main": [
+        [
+          {
+            "node": "Upsert verified MQL in Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare unscored verified record": {
+      "main": [
+        [
+          {
+            "node": "Upsert verified MQL in Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build enrichment summary & response": {
+      "main": [
+        [
+          {
+            "node": "Post enrichment summary to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Live run invoked via webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live run invoked via webhook?": {
+      "main": [
+        [
+          {
+            "node": "Return enriched webhook JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Capture workflow errors": {
+      "main": [
+        [
+          {
+            "node": "Redact secrets & format error alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redact secrets & format error alert": {
+      "main": [
+        [
+          {
+            "node": "Alert Slack on workflow error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

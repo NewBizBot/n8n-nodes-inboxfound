@@ -1,6 +1,6 @@
 # n8n-nodes-inboxfound
 
-Official [n8n](https://n8n.io/) community node for **[InboxFound](https://inboxfound.com)** — find and live-verify B2B work email addresses against receiving mail hosts, paying only for definite answers (`found`, `valid`, or `invalid`).
+Official **Verified Community Node** for [n8n Cloud](https://n8n.io/) and self-hosted n8n — **[InboxFound](https://inboxfound.com)** finds and live-verifies B2B work email addresses against receiving mail hosts, paying only for definite answers (`found`, `valid`, or `invalid`).
 
 ## Features
 
@@ -19,13 +19,20 @@ Official [n8n](https://n8n.io/) community node for **[InboxFound](https://inboxf
 
 ## Installation
 
-### In n8n (Community Nodes)
+### In n8n Cloud (Verified Community Node)
+
+`n8n-nodes-inboxfound` is an official **n8n Verified Community Node** available directly from the n8n Cloud canvas:
+
+1. Open any workflow in **n8n Cloud** and click **+** to open the node panel.
+2. Search for **InboxFound** under **Verified Community Nodes** and click **Install**.
+
+### In Self-Hosted n8n (Community Nodes)
 
 1. Open **Settings → Community Nodes** in your n8n instance.
 2. Select **Install a community node**.
 3. Enter `n8n-nodes-inboxfound` and click **Install**.
 
-*(For self-hosted Docker/npm installs before publishing or from source, see [n8n custom nodes documentation](https://docs.n8n.io/integrations/community-nodes/installation/).)*
+*(For Docker/npm installs from source, see [n8n custom nodes documentation](https://docs.n8n.io/integrations/community-nodes/installation/).)*
 
 ## Credentials
 
@@ -54,13 +61,15 @@ Every **Find** and **Verify** item outputs both convenient top-level fields for 
 
 Import any file from [`examples/`](./examples/) directly into n8n (**Workflows → Import from File**):
 
-### Community Node Templates (Self-Hosted n8n)
+### Verified Community Node Templates (n8n Cloud & Self-Hosted)
 - [`examples/enrich-leads-waterfall.json`](./examples/enrich-leads-waterfall.json) — Find a work email and branch on `status === "found"`.
 - [`examples/verify-email-list.json`](./examples/verify-email-list.json) — Verify an email list and keep only `status === "valid"` mailboxes.
 - [`examples/webhook-find-email.json`](./examples/webhook-find-email.json) — Expose a 1-step JSON enrichment webhook backed by InboxFound.
 
-### Cloud-Ready HTTP Templates (Zero Install — Works on n8n Cloud & Self-Hosted)
-- [`examples/cloud-ready/hubspot-sheets-slack-catchall-lead-pipeline.json`](./examples/cloud-ready/hubspot-sheets-slack-catchall-lead-pipeline.json) — **Flagship 6-system RevOps pipeline** connecting Schedule/Manual triggers, HubSpot, Google Sheets, InboxFound dual-lane Find + Verify batches with SHA-256 retry keys and pre-flight budget guard, optional OpenAI → Gmail Drafts (never auto-sent), and Slack digests + Error Trigger monitoring (includes a zero-credential `live: false` dry-run).
+### Built-in Node Cloud Templates (Zero Install — Official n8n.io Library + JSON)
+- **[Official n8n.io Workflow #25017](https://n8n.io/workflows/25017-qualify-b2b-leads-in-hubspot-and-google-sheets-with-inboxfound-openai-and-slack/)** ([`examples/cloud-ready/hubspot-sheets-slack-catchall-lead-pipeline.json`](./examples/cloud-ready/hubspot-sheets-slack-catchall-lead-pipeline.json)) — **Flagship 6-system RevOps pipeline** connecting Schedule/Manual triggers, HubSpot, Google Sheets, InboxFound dual-lane Find + Verify batches with SHA-256 retry keys and pre-flight budget guard, optional OpenAI → Gmail Drafts (never auto-sent), and Slack digests + Error Trigger monitoring (includes a zero-credential `live: false` dry-run).
+- [`examples/cloud-ready/webhook-airtable-openai-slack-lead-enrichment.json`](./examples/cloud-ready/webhook-airtable-openai-slack-lead-enrichment.json) — **Real-time Inbound Webhook + OpenAI ICP Scoring + Airtable + Slack** pipeline with pre-spend hygiene, `GET /api/v1/account` budget guard, SHA-256 idempotency, bounded `?wait=true` polling, structured webhook JSON response, Error Trigger alerting, and a `$0` `live: false` synthetic dry-run.
+- [`examples/cloud-ready/sheets-notion-slack-catchall-rescue.json`](./examples/cloud-ready/sheets-notion-slack-catchall-rescue.json) — **Scheduled Google Sheets Catch-All Rescue → Notion CRM + Slack ROI Digest** filtering only `catch_all`/`risky`/`unknown` rows before spend, batch-verifying with `RAW` Sheets write-back, syncing confirmed `valid` recoveries to Notion, reporting cost per recovered lead, and including a `$0` `live: false` synthetic dry-run.
 - [`examples/cloud-ready/recover-catch-all-google-sheets.json`](./examples/cloud-ready/recover-catch-all-google-sheets.json) — Recheck unresolved catch-all, risky, and unknown addresses in Google Sheets with bounded polling and cost-per-recovered-address reporting.
 - [`examples/cloud-ready/enrich-leads-http.json`](./examples/cloud-ready/enrich-leads-http.json) — Built-in HTTP Request name+domain waterfall (`POST /api/v1/find?wait=true`).
 - [`examples/cloud-ready/verify-email-list-http.json`](./examples/cloud-ready/verify-email-list-http.json) — Bulk email list verification isolating hard bounces and `$0` unresolved catch-alls.
