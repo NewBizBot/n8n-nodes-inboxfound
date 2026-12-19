@@ -32,7 +32,7 @@
   "scripts": {
     "build": "tsc && node scripts/copy-assets.mjs",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script --threads=2 --module node16 --moduleResolution node16",
     "test": "vitest run",
     "prepublishOnly": "npm run clean && npm run build && npm test"
   },
