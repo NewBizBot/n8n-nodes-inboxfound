@@ -92,3 +92,9 @@ npm test
 ## License
 
 [MIT](./LICENSE)
+
+## Local development with Bun 1.5
+
+Use `bun install --frozen-lockfile --linker hoisted --ignore-scripts` for development. Keep the npm lockfile for Node workflows. After changing dependencies with npm, regenerate `bun.lock` with `bun pm migrate --force` and commit both lockfiles.
+
+Run `npm test` for isolated Bun tests or `npm run test:vitest` for Node compatibility. Use `bun run format` to format source files.
